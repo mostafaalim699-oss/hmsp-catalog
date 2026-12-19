@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3b3c">
+<title>إدارة الكتالوج والطلبات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--teal:#0b3b3c;--teal2:#12595a;--gold:#c9a227;--cream:#f7f3ea;--paper:#fffdf8;--line:#e3ddd0;--ink:#0f2b2c;--mut:#6f7a78;--danger:#b4462f;--ok:#137a5a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Tajawal","Segoe UI",Tahoma,Arial,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+  header{background:linear-gradient(135deg,var(--teal),#082a2b);color:#f4efe2;padding:12px 14px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:15.5px;margin:0;flex:1;font-weight:700}
+  header button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:9px;padding:6px 11px;font-family:inherit;font-size:12.5px;cursor:pointer}
+  .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .tabs button{flex:1;border:0;background:none;padding:12px;font-family:inherit;font-size:14.5px;font-weight:700;color:var(--mut);cursor:pointer}
+  .tabs button.on{color:var(--teal);box-shadow:inset 0 -2.5px 0 var(--gold)}
+  main{padding:12px;max-width:900px;margin:0 auto;padding-bottom:80px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .btn{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:10px 15px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  .btn.gold{background:var(--gold);color:#1d1503}
+  .btn.ghost{background:#fff;color:var(--teal);border:1px solid #cfc8b8}
+  .btn.small{padding:6px 11px;font-size:12.5px;border-radius:8px}
+  .btn.danger{background:#fff;color:var(--danger);border:1px solid #e6c4bb}
+  .btn:disabled{opacity:.5}
+  .row{display:flex;gap:8px;align-items:center}
+  .sp{flex:1}
+  .ord-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .ord-id{font-weight:800;color:var(--teal);font-size:14px}
+  .ord-when{font-size:12px;color:var(--mut)}
+  .ord-name{font-weight:700;font-size:15.5px;margin:6px 0 2px}
+  .ord-meta{font-size:12.5px;color:var(--mut)}
+  .ord-sum{font-size:12.5px;color:#3d5c5e;margin-top:6px;line-height:1.6}
+  .amount{font-weight:800;color:var(--teal);font-size:15px;white-space:nowrap}
+  .badge{font-size:11px;padding:3px 9px;border-radius:20px;background:#eef3f2;color:#3f5350;font-weight:700}
+  .badge.new{background:#e6f4f8;color:#0b5f75}.badge.work{background:#fdf2e0;color:#a05a06}
+  .badge.done{background:#e7f7ef;color:#0d7a52}.badge.cancel{background:#fbe9e6;color:#a5321f}
+  .empty{text-align:center;color:var(--mut);padding:30px 10px;font-size:13.5px}
+  label{display:block;font-size:12.5px;font-weight:700;color:#3d5c5e;margin:10px 2px 5px}
+  input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:60px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .modal{position:fixed;inset:0;background:rgba(6,26,27,.5);z-index:60;display:none;overflow-y:auto}
+  .modal.open{display:block}
+  .modal .panel{background:var(--paper);max-width:760px;margin:0 auto;min-height:100dvh;padding:14px 14px 40px}
+  @media(min-width:780px){.modal .panel{min-height:0;margin:24px auto;border-radius:16px;padding-bottom:20px}}
+  table.items{width:100%;border-collapse:collapse;margin-top:6px}
+  table.items th{font-size:11.5px;color:var(--mut);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+  table.items td{padding:5px 4px;border-bottom:1px solid #f1ece1;font-size:13px}
+  table.items td input{padding:6px 7px;font-size:13px}
+  .x{background:none;border:0;color:var(--danger);font-size:17px;cursor:pointer}
+  .totals{display:flex;justify-content:space-between;padding:12px 2px;font-weight:800;font-size:16px;color:var(--teal)}
+  .prod{display:grid;grid-template-columns:42px 1fr 78px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f1ece1}
+  .prod img{width:40px;height:40px;object-fit:contain;background:#f7f4ec;border-radius:7px;padding:2px}
+  .prod .nm{font-size:13px;font-weight:600;line-height:1.35}
+  .prod .nm small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+  .gate{max-width:340px;margin:16vh auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+  .gate h2{margin:0 0 4px;font-size:17px;color:var(--teal)}
+  .err{background:#fdeee9;color:var(--danger);border-radius:9px;padding:9px 11px;font-size:13px;margin-top:10px}
+  .hint{font-size:12px;color:var(--mut);margin-top:8px}
+  .hidden{display:none!important}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  /* quote */
+  #quotePage{display:none;background:#fff;padding:26px 22px;max-width:800px;margin:0 auto;color:#111}
+  body.printing main,body.printing header,body.printing .tabs,body.printing #gate,body.printing #orderModal{display:none!important}
+  body.printing{background:#fff}
+  body.printing #quotePage{display:block}
+  .q-top{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid var(--teal);padding-bottom:14px;align-items:flex-start}
+  .q-logo{width:110px;height:74px;border:1.5px dashed #b9c7d1;border-radius:8px;display:grid;place-items:center;color:#93a4b0;font-size:11.5px;overflow:hidden;text-align:center}
+  .q-logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .q-co h1{margin:0;font-size:20px;color:var(--teal)}
+  .q-co p{margin:3px 0 0;font-size:12px;color:#5a6b77}
+  .q-title{margin:16px 0 10px;font-size:16px;font-weight:800;color:var(--teal)}
+  .q-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:13px;margin-bottom:12px}
+  table.q{width:100%;border-collapse:collapse;font-size:13px}
+  table.q th{background:#eef4f2;color:#0b4a45;padding:8px 6px;text-align:right;border:1px solid #d3e3df;font-size:12px}
+  table.q td{padding:7px 6px;border:1px solid #e6ece9}
+  table.q tfoot td{font-weight:800;background:#f7faf9}
+  .q-note{margin-top:10px;font-size:12px;color:#42535f;white-space:pre-wrap}
+  .q-sign{display:flex;justify-content:space-between;margin-top:34px;font-size:12.5px;color:#42535f}
+  .q-sign div{width:45%;border-top:1px solid #b9c7d1;padding-top:6px;text-align:center}
+  .q-rep{display:flex;align-items:center;gap:6px}
+  .q-rep input{border:0;border-bottom:1px dashed #93a4b0;border-radius:0;width:160px;padding:2px 5px}
+  .no-print{display:flex;gap:8px;margin-top:16px}
+  @media print{@page{size:A4;margin:12mm}#quotePage{padding:0;max-width:none}.no-print{display:none!important}}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gate">
+    <h2>لوحة إدارة الكتالوج</h2>
+    <p style="margin:0 0 6px;color:#6f7a78;font-size:13px">بيت المستلزمات الطبية</p>
+    <label for="code">كود الدخول</label>
+    <input id="code" type="text" inputmode="numeric" placeholder="••••••" autocomplete="off">
+    <div id="gateErr" class="err hidden"></div>
+    <button class="btn" style="width:100%;margin-top:14px" onclick="login()">دخول</button>
+    <div class="hint">يُحفظ الكود على هذا الجهاز بعد أول دخول.</div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>إدارة الكتالوج والطلبات</h1>
+    <button onclick="logout()">خروج</button>
+  </header>
+  <div class="tabs">
+    <button id="tabOrders" class="on" onclick="showTab('orders')">الطلبات</button>
+    <button id="tabProducts" onclick="showTab('products')">المنتجات</button>
+  </div>
+  <main>
+    <section id="ordersView">
+      <div class="bar">
+        <button class="btn ghost small" onclick="refresh()">تحديث</button>
+        <button class="btn ghost small" onclick="exportAll()">تصدير الطلبات Excel</button>
+        <span class="sp"></span>
+        <span id="ordCount" class="ord-when"></span>
+      </div>
+      <div id="ordersList"><div class="empty">جاري التحميل…</div></div>
+    </section>
+
+    <section id="productsView" class="hidden">
+      <div class="bar">
+        <button class="btn ghost small" onclick="refresh()">تحديث</button>
+        <button class="btn gold small" onclick="importCatalog()">استيراد كتالوج المنتجات</button>
+        <span class="sp"></span>
+        <span id="prodCount" class="ord-when"></span>
+      </div>
+      <input id="pSearch" type="text" placeholder="ابحث في المنتجات…" oninput="renderProducts()" style="margin-bottom:10px">
+      <div class="card">
+        <b style="font-size:13.5px">إضافة منتج</b>
+        <div class="grid2"><div><label>الاسم بالعربي</label><input id="npAr"></div><div><label>الاسم بالإنجليزي</label><input id="npEn"></div></div>
+        <div class="grid2"><div><label>القسم</label><input id="npCat" placeholder="مثال: EUCERIN"></div><div><label>السعر (ر.س)</label><input id="npPrice" type="number" step="0.01"></div></div>
+        <div class="grid2"><div><label>الوحدة / العبوة</label><input id="npUnit"></div><div><label>عدد الكرتونة</label><input id="npPack"></div></div>
+        <button class="btn" style="margin-top:10px;width:100%" onclick="addProduct()">إضافة</button>
+        <div id="npErr" class="err hidden"></div>
+      </div>
+      <div id="prodList"></div>
+    </section>
+  </main>
+</div>
+
+<div id="orderModal" class="modal"><div class="panel">
+  <div class="row" style="margin-bottom:8px">
+    <h2 id="omTitle" style="font-size:16px;margin:0">تفاصيل الطلب</h2>
+    <span class="sp"></span>
+    <button class="btn ghost small" onclick="closeOrder()">إغلاق</button>
+  </div>
+  <div id="omBody"></div>
+</div></div>
+
+<div id="quotePage"></div>
+
+<script>window.API_URL = "https://script.google.com/macros/s/AKfycbxW_QObbQRvfBWvWMI7psO_-ufMy9jcBqMhGTWX9crwQXAS0W13wrnFPicEipeH85u0/exec";
+</script>
+<script>/* xlsx-lite: minimal, dependency-free XLSX writer (store-only ZIP).
+   Works in the browser and in Node (for testing).
+   Usage: buildXlsx([{name:'Sheet', widths:[12,30], rows:[[...cells]]}]) -> Blob/Uint8Array */
+(function (global) {
+  'use strict';
+
+  function crcTable() {
+    if (crcTable.t) return crcTable.t;
+    var t = new Int32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c;
+    }
+    crcTable.t = t;
+    return t;
+  }
+
+  function crc32(buf) {
+    var t = crcTable(), crc = -1;
+    for (var i = 0; i < buf.length; i++) crc = (crc >>> 8) ^ t[(crc ^ buf[i]) & 0xFF];
+    return (crc ^ -1) >>> 0;
+  }
+
+  function utf8(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+    return new Uint8Array(Buffer.from(str, 'utf8'));
+  }
+
+  function zipStore(files) {
+    var chunks = [], central = [], offset = 0, total = 0;
+    var now = new Date();
+    var dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+    var dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+
+    files.forEach(function (f) {
+      var nameBytes = utf8(f.name);
+      var data = f.data;
+      var crc = crc32(data);
+      var size = data.length;
+
+      var lh = new Uint8Array(30 + nameBytes.length);
+      var dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0x0800, true);   // UTF-8 names
+      dv.setUint16(8, 0, true);        // stored (no compression)
+      dv.setUint16(10, dosTime, true);
+      dv.setUint16(12, dosDate, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, size, true);
+      dv.setUint32(22, size, true);
+      dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      chunks.push(lh, data);
+      total += lh.length + size;
+
+      var cd = new Uint8Array(46 + nameBytes.length);
+      var dv2 = new DataView(cd.buffer);
+      dv2.setUint32(0, 0x02014b50, true);
+      dv2.setUint16(4, 20, true);
+      dv2.setUint16(6, 20, true);
+      dv2.setUint16(8, 0x0800, true);
+      dv2.setUint16(10, 0, true);
+      dv2.setUint16(12, dosTime, true);
+      dv2.setUint16(14, dosDate, true);
+      dv2.setUint32(16, crc, true);
+      dv2.setUint32(20, size, true);
+      dv2.setUint32(24, size, true);
+      dv2.setUint16(28, nameBytes.length, true);
+      dv2.setUint16(30, 0, true);
+      dv2.setUint16(32, 0, true);
+      dv2.setUint16(34, 0, true);
+      dv2.setUint16(36, 0, true);
+      dv2.setUint32(38, 0, true);
+      dv2.setUint32(42, offset, true);
+      cd.set(nameBytes, 46);
+      central.push(cd);
+
+      offset += lh.length + size;
+    });
+
+    var cdSize = central.reduce(function (s, c) { return s + c.length; }, 0);
+    var eocd = new Uint8Array(22);
+    var dv3 = new DataView(eocd.buffer);
+    dv3.setUint32(0, 0x06054b50, true);
+    dv3.setUint16(4, 0, true);
+    dv3.setUint16(6, 0, true);
+    dv3.setUint16(8, files.length, true);
+    dv3.setUint16(10, files.length, true);
+    dv3.setUint32(12, cdSize, true);
+    dv3.setUint32(16, total, true);
+    dv3.setUint16(20, 0, true);
+
+    var out = new Uint8Array(total + cdSize + eocd.length);
+    var p = 0;
+    chunks.forEach(function (c) { out.set(c, p); p += c.length; });
+    central.forEach(function (c) { out.set(c, p); p += c.length; });
+    out.set(eocd, p);
+    return out;
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function colName(n) { // 1-based -> A, B, ... AA
+    var s = '';
+    while (n > 0) {
+      var m = (n - 1) % 26;
+      s = String.fromCharCode(65 + m) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  // cell: string | number | null | {v: value, s: styleIndex, t: 'n'|'s'}
+  function cellXml(ref, cell) {
+    if (cell === null || cell === undefined || cell === '') return '';
+    var v = cell, style = 0, type = null;
+    if (typeof cell === 'object') {
+      v = cell.v; style = cell.s || 0; type = cell.t || null;
+    }
+    if (v === null || v === undefined || v === '') return '';
+    var isNum = type === 'n' || (type !== 's' && typeof v === 'number' && isFinite(v));
+    var sAttr = style ? ' s="' + style + '"' : '';
+    if (isNum) {
+      return '<c r="' + ref + '"' + sAttr + '><v>' + String(Number(v)) + '</v></c>';
+    }
+    return '<c r="' + ref + '"' + sAttr + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+  }
+
+  function sheetXml(sheet) {
+    var rows = sheet.rows || [];
+    var widths = sheet.widths || [];
+    var cols = '';
+    if (widths.length) {
+      cols = '<cols>' + widths.map(function (w, i) {
+        return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+      }).join('') + '</cols>';
+    }
+    var body = rows.map(function (row, ri) {
+      var cells = row.map(function (cell, ci) {
+        return cellXml(colName(ci + 1) + (ri + 1), cell);
+      }).join('');
+      return '<row r="' + (ri + 1) + '">' + cells + '</row>';
+    }).join('');
+
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView rightToLeft="1" workbookViewId="0">' +
+      '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
+      '</sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="18"/>' +
+      cols +
+      '<sheetData>' + body + '</sheetData>' +
+      '</worksheet>';
+  }
+
+  var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="3">' +
+    '<font><sz val="11"/><color rgb="FF12232E"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FF12232E"/><name val="Calibri"/></font>' +
+    '</fonts>' +
+    '<fills count="3">' +
+    '<fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF0E7490"/><bgColor indexed="64"/></patternFill></fill>' +
+    '</fills>' +
+    '<borders count="2">' +
+    '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+    '<border><left style="thin"><color rgb="FFBFCBD6"/></left><right style="thin"><color rgb="FFBFCBD6"/></right>' +
+    '<top style="thin"><color rgb="FFBFCBD6"/></top><bottom style="thin"><color rgb="FFBFCBD6"/></bottom><diagonal/></border>' +
+    '</borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="4">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+    '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>' +
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>' +
+    '</cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+    '</styleSheet>';
+
+  function buildXlsx(sheets) {
+    var n = sheets.length;
+    var files = [];
+
+    var ctOverrides = sheets.map(function (s, i) {
+      return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+    }).join('');
+
+    files.push({
+      name: '[Content_Types].xml',
+      data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        ctOverrides +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        '</Types>')
+    });
+
+    files.push({
+      name: '_rels/.rels',
+      data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '</Relationships>')
+    });
+
+    var sheetTags = sheets.map(function (s, i) {
+      var nm = String(s.name || ('Sheet' + (i + 1))).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31);
+      return '<sheet name="' + esc(nm) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
+    }).join('');
+
+    files.push({
+      name: 'xl/workbook.xml',
+      data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets>' + sheetTags + '</sheets></workbook>')
+    });
+
+    var rels = sheets.map(function (s, i) {
+      return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>';
+    }).join('') +
+      '<Relationship Id="rId' + (n + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
+
+    files.push({
+      name: 'xl/_rels/workbook.xml.rels',
+      data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + '</Relationships>')
+    });
+
+    files.push({ name: 'xl/styles.xml', data: utf8(STYLES) });
+
+    sheets.forEach(function (s, i) {
+      files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: utf8(sheetXml(s)) });
+    });
+
+    return zipStore(files);
+  }
+
+  var api = { buildXlsx: buildXlsx };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.XLSXLite = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>window.CATALOG=[{"page":1,"cat":"Qv","ar":"كيوفي كريم مرطب للبشره الحساسه 500 جم","en":"Qevi Cream Moisturizer for Sensitive Skin 500g","price":36.5,"barcode":"9314839020742","pack":"12","xref":9,"id":"P001","img":""},{"page":1,"cat":"Qv","ar":"كيوفي مرطب للبشره شديدة الجفاف 500 مل","en":"Cuvee moisturizer for very dry skin 500 ml","price":46.5,"barcode":"314839012952","pack":"12","xref":10,"id":"P002","img":""},{"page":1,"cat":"Qv","ar":"واقي شمس مرطب ايجو كيوفي نهاري واقي شمس مرطب نهاري","en":"SPF 35Ego QV SPF 35","price":27.0,"barcode":"9314839019913","pack":"12","xref":11,"id":"P003","img":""},{"page":1,"cat":"Qv","ar":"كريم واقي شمس ايجو كيوفي 215 مل حماية 30 - 75 جرام سماوي","en":"Ego QV Sunscreen Cream 125 ml SPF 30 - 75 g Sky Blue","price":35.0,"barcode":"9314839020988","pack":"12","xref":12,"id":"P004","img":""},{"page":1,"cat":"cetaphil","ar":"سيتافيل كريم مرطب للوجه والجسم للبشره الحساسه والجافه 550 جم","en":"Cetaphil moisturizing cream for face and body for sensitive and dry skin, 550g","price":36.5,"barcode":"3499320011907","pack":"12","xref":13,"id":"P005","img":""},{"page":1,"cat":"cetaphil","ar":"طقم كريم مرطب سيتافيل 550 جرام +453 جرام عرض 1+1","en":"Cetaphil Moisturizing Cream Set 366g + 453g","price":62.0,"barcode":"","pack":"12","xref":14,"id":"P006","img":""},{"page":1,"cat":"EUCERIN","ar":"يوسرين لوشن دهان ترميم مكثف 500 مل","en":"Eusrin Intensive Repair Lotion 500ml","price":41.0,"barcode":"72140110161","pack":"12","xref":15,"id":"P007","img":""},{"page":1,"cat":"EUCERIN","ar":"يوسيرين لوشن الترطيب اليومي 500 مل","en":"Daily Hydration Eucerin Daily Hydration Lotion 500ml","price":41.0,"barcode":"72140003043","pack":"12","xref":16,"id":"P008","img":""},{"page":1,"cat":"EUCERIN","ar":"لوشن إصالح البشرة المتقدم من يوسرين - 500 مل","en":"Eucerin Advanced Repair Lotion - 500ml","price":41.0,"barcode":"72140634827","pack":"12","xref":17,"id":"P009","img":""},{"page":1,"cat":"EUCERIN","ar":"","en":"Euserine Lotion for Softening Roughness 500ml","price":41.0,"barcode":"7214002461","pack":"12","xref":18,"id":"P010","img":""},{"page":1,"cat":"EUCERIN","ar":"كريم يوسرين علب 16 غني باليوريا 454 جرام","en":"OZ OZ 16 Yosreen Kareem cream, rich in urea 454 grams","price":48.0,"barcode":"072140025649","pack":"12","xref":19,"id":"P011","img":""},{"page":1,"cat":"EUCERIN","ar":"كريم يوسرين علب ادفانسيد ريبر سماوي 454 جرام","en":"Yusrin Advanced Repair Cream Sky 454 grams","price":48.0,"barcode":"072140020491","pack":"12","xref":20,"id":"P012","img":""},{"page":1,"cat":"EUCERIN","ar":"كريم يوسرين علب اورجينال هيلينج 454 جرام","en":"Yusrine Cream Original Healing 454 grams","price":48.0,"barcode":"072140000219","pack":"12","xref":21,"id":"P013","img":""},{"page":1,"cat":"EUCERIN","ar":"يوسيرين مرطب شفاه 10 جرام","en":"Eucerin Lip Balm 10g","price":18.0,"barcode":"42219439","pack":"12","xref":22,"id":"P014","img":""},{"page":1,"cat":"EUCERIN","ar":"كريم يوسيرين يوريا للبديين 5 يوريا٪ 75","en":"","price":27.0,"barcode":"4005800168642","pack":"12","xref":23,"id":"P015","img":""},{"page":1,"cat":"EUCERIN","ar":"كريم يوسيرين اصالح اليدين المتقدم 87 جرام أحمر","en":"Eucerin Advanced Hand Repair Cream 78g Red","price":27.0,"barcode":"072140633820","pack":"12","xref":24,"id":"P016","img":""},{"page":1,"cat":"EUCERIN","ar":"كريم يوسيرين لليدين","en":"ph5","price":27.0,"barcode":"4005800631542","pack":"12","xref":25,"id":"P017","img":""},{"page":1,"cat":"EUCERIN","ar":"كريم يوسيرين اتوبي كنترول لليدين","en":"Eucerin AtopiControl Hand Cream 75 ml","price":27.0,"barcode":"4005800357589","pack":"12","xref":26,"id":"P018","img":""},{"page":1,"cat":"EUCERIN","ar":"يوسرين لوشن واقي من الشمس للوجه ومحارب لعالمات الشيخوخه 75 مل","en":"Euserine facial sunscreen lotion and fighter of aging signs, 75ml","price":51.0,"barcode":"72140032227","pack":"12","xref":27,"id":"P019","img":""},{"page":1,"cat":"EUCERIN","ar":"طقم واقي شمس يوسرين حماية 50 -1+1 - 50 مل","en":"Yosreen Sun Protection Set SPF 50 - 1+1 - 50ml","price":56.5,"barcode":"4006000096308","pack":"12","xref":28,"id":"P020","img":""},{"page":1,"cat":"EUCERIN","ar":"يوسرين واقي شمس اويل كنترول","en":"spf50Yosreen Oil Control Sunscreen SPF50","price":51.0,"barcode":"72140032234","pack":"12","xref":29,"id":"P021","img":""},{"page":1,"cat":"EUCERIN","ar":"يوسرين وافي شمس زنك اوكسيد 50 811","en":"spf مل Yosrine Wafi Zinc Oxide Sun Cream SPF 50, 118ml","price":51.0,"barcode":"7214003226","pack":"12","xref":30,"id":"P022","img":""},{"page":1,"cat":"EUCERIN","ar":"طقم غسول سيرافي للعناية بالبشرة 355 1 مل+1 عرض طقم","en":"Cerave Skincare Wash Set 355ml 1+1 Pack, Set of 16","price":66.0,"barcode":"3606000594562","pack":"18","xref":31,"id":"P023","img":""},{"page":2,"cat":"BIODERMA","ar":"40 مل  بيوديرما كريم مرطب سيبيوم هيدرا من بيوديرما","en":"Bioderma Sebium Hydra Moisturizing Cream from Bioderma 40ml","price":35.0,"barcode":"3401348840421","pack":"12","xref":58,"id":"P024","img":""},{"page":2,"cat":"BIODERMA","ar":"مرطب شفاه بيوديرما اتودرم","en":"","price":16.0,"barcode":"3701129804957","pack":"12","xref":59,"id":"P025","img":""},{"page":2,"cat":"BIODERMA","ar":"كريم بيوديرما سيبيوم سينسيتف 30 مل","en":"Bioderma Sebium Sensitive Cream 30 ml","price":42.0,"barcode":"3401360106994","pack":"12","xref":60,"id":"P026","img":""},{"page":2,"cat":"BIODERMA","ar":"كريم بيوديرما واقي شمس فوتوديرم بحماية 50","en":"Bioderma Photoderm Sunscreen Cream SPF 50 / 40 ml","price":47.6,"barcode":"3701129807385","pack":"12","xref":61,"id":"P027","img":""},{"page":2,"cat":"BIODERMA","ar":"كريم بيوديرما واقي شمس اكن مات حماية 40 / 30 مل","en":"Bioderma Atoderm Sun Cream SPF 40 / 30 ml","price":47.6,"barcode":"3701129803691","pack":"12","xref":62,"id":"P028","img":""},{"page":2,"cat":"BIODERMA","ar":"بيودرما سبينيوم موسانت جل غسول للبشره الدهنيه والمختلطه خالي من الباربين والصابون 500 مل","en":"Bioderma Sébium Foaming Gel Cleanser for oily free from parabens and soap ,","price":38.5,"barcode":"3401399277092","pack":"12","xref":63,"id":"P029","img":""},{"page":2,"cat":"BIODERMA","ar":"بيوديرما سبييوم جل عناية يوميه للبشره الدهنيه والمختلطه 200 مل","en":"Bioderma Sébium Gel daily care for oily and combination skin 200ml","price":24.0,"barcode":"3401578653709","pack":"15","xref":64,"id":"P030","img":""},{"page":2,"cat":"VICHY","ar":"فيشي ديركوس شامبو ضد القشرة الجافة 200 مل","en":"Vichy Dercos Anti-Dandruff Dry Shampoo 200 ml","price":45.8,"barcode":"3337871330262","pack":"12","xref":65,"id":"P031","img":""},{"page":2,"cat":"VICHY","ar":"فيشي ديركوس شامبو ضد القشرة للشعر الدهني 200 مل","en":"Vichy Dercos Anti-Dandruff Shampoo for Oily Hair 200 ml","price":45.8,"barcode":"3337871330286","pack":"12","xref":66,"id":"P032","img":""},{"page":2,"cat":"VICHY","ar":"فيتشي شامبو ديركوس لتساقط الشعر 200 مل","en":"Vichy Dercos Shampoo for Hair Loss 200 ml","price":45.8,"barcode":"3337871311292","pack":"12","xref":67,"id":"P033","img":""},{"page":2,"cat":"VICHY","ar":"فيشى مزيل عرق رول غنى بالمعادن مضاد للتعرق 84 س أزرق 50 مل 84","en":"Vichy Mineral-Enriched Roll-On Deodorant , H Antiperspirant, Blue, 50ml","price":29.0,"barcode":"3337875553278","pack":"12","xref":68,"id":"P034","img":""},{"page":2,"cat":"VICHY","ar":"ابيض 50 مل  فيشي مزيل عرق رول للبشرة الحساسة بدون كحول","en":"Vichy roll-on deodorant for sensitive skin , alcohol-free - white 50 ml","price":29.0,"barcode":"3337871320324","pack":"12","xref":69,"id":"P035","img":""},{"page":2,"cat":"VICHY","ar":"فيشي مزيل عرق رول مضاد للتعرق الزائد س 84 - اخضر 50 مل","en":"Vichy Roll-On Anti-Perspirant Deodorant for Excessive Sweat 48h - Green 50ml","price":29.0,"barcode":"3337871324599","pack":"12","xref":70,"id":"P036","img":""},{"page":2,"cat":"VICHY","ar":"فيشي مزيل عرق رول مكثف معالج لفرط التعرق - احمر 50 مل","en":"Vichy Intensive Roll-On Deodorant for Hyperhidrosis - Red 50 ml","price":29.0,"barcode":"3337871324001","pack":"12","xref":71,"id":"P037","img":""},{"page":2,"cat":"VICHY","ar":"اسود 50 مل  فيشي مزيل عرق هوم رول للبشرة الحساسة","en":"Vichy Homme Roll-On Deodorant for Sensitive Skin - Black 50ml","price":29.0,"barcode":"3337871320362","pack":"12","xref":72,"id":"P038","img":""},{"page":2,"cat":"LAROCHE-POSAY","ar":"الروش بوزاي واقي شمس انسليوس كلين تاتش جل كريم 50 مل","en":"La Roche-Posay Anthelios Clean Touch Gel Cream Sunscreen 50ml","price":57.0,"barcode":"3337875546430","pack":"12","xref":73,"id":"P039","img":""},{"page":2,"cat":"LAROCHE-POSAY","ar":"واقي شمس الروش بوزيه - انثيليوس يوفي ميون 400 سائل+ ، غير مرئي خال من العطور 50","en":"SPF50 La Roche-Posay","price":41.0,"barcode":"3337875797597","pack":"12","xref":74,"id":"P040","img":""},{"page":2,"cat":"LAROCHE-POSAY","ar":"كريم واقي شمس الروش بوزيه انثليوس حماية 50","en":"/ 50La Roche-Posay Anthelios Sunscreen Cream SPF 50 /","price":57.0,"barcode":"3337875797719","pack":"12","xref":75,"id":"P041","img":""},{"page":2,"cat":"LAROCHE-POSAY","ar":"مزيل عطر روش بوزيه 42 ساعة 50 مل رقم الدفعة 25","en":"ZNOO Rochas Boozee 24-hour perfume remover 50 ml, batch number ZNOO 25","price":38.0,"barcode":"3337872412158","pack":"12","xref":76,"id":"P042","img":""},{"page":2,"cat":"THEORDINARY","ar":"اوردينارى تونر للبشرة بحمض الجليكوليك 7 %420","en":"Ordinary toner for skin with 7% glycolic acid, 240 ml","price":35.0,"barcode":"769915190977","pack":"27","xref":77,"id":"P043","img":""},{"page":2,"cat":"THEORDINARY","ar":"سيروم اورديناري 2 %مستحلب الريتينويد جر اناكتيق 30 مل","en":"The Ordinary 2% Retinoid Emulsion Serum, 30 ml","price":29.5,"barcode":"769915190045","pack":"12","xref":78,"id":"P044","img":""},{"page":2,"cat":"THEORDINARY","ar":"سيروم اورديناري احمر 30 مل% 30 2","en":"AHA %+ BHA The Ordinary Red Serum 30ml %AHA 30 + %BHA 2","price":29.5,"barcode":"769915195606","pack":"12","xref":79,"id":"P045","img":""},{"page":2,"cat":"THEORDINARY","ar":"سيروم اورديناري حمض الهيالورونيك 2% 30 5 مل","en":"B The Ordinary Hyaluronic Acid 2% Serum, 30ml","price":29.5,"barcode":"769915233490","pack":"12","xref":80,"id":"P046","img":""},{"page":2,"cat":"THEORDINARY","ar":"سيروم اورديناري نياسيناميد 10 زنك 1% ضد العيوب 30 مل","en":"+ % The Ordinary Niacinamide 10% + Zinc 1% serum for blemishes, 30 ml","price":29.5,"barcode":"769915195941","pack":"12","xref":81,"id":"P047","img":""},{"page":3,"cat":"ACM","ar":"اي سي ام صابون سيبونيكس منقي لعالج حب الشباب 100 جرام 100","en":"ICM Sebonix Cleansing Soap for Acne Treatment g","price":14.0,"barcode":"3760095253282","pack":"60","xref":91,"id":"P048","img":""},{"page":3,"cat":"ACM","ar":"لوشن نوفوفان كرونيك لعالج تساقط الشعر المزمن 100 مل من ايه سي ام","en":"Novofan Chronic Lotion for treating chronic hair loss 100ml from ACM","price":48.0,"barcode":"3760095254500","pack":"12","xref":92,"id":"P049","img":""},{"page":3,"cat":"ACM","ar":"اي سي ام كريم مرطب ومصلح 40 مل","en":"ICM cream, moisturizer and repairer, 40 ml","price":43.0,"barcode":"3760095252315","pack":"12","xref":93,"id":"P050","img":""},{"page":3,"cat":"ACM","ar":"اي سي ام كريم ديبي وايت ادفانسد 40 مل","en":"ICM Debi White Advanced Cream 40 ml","price":44.0,"barcode":"3760095250441","pack":"12","xref":94,"id":"P051","img":""},{"page":3,"cat":"ACURE","ar":"أكيور مقشر مفتح للوجه 811 مل","en":"Akiyo Brightening Face Scrub 118 ml","price":34.0,"barcode":"854049002064","pack":"12","xref":95,"id":"P052","img":""},{"page":3,"cat":"URIAGE","ar":"يورياج مزيل عرق رول اون 50 مل(نقطه واحده)","en":"Uriage Roll-On Deodorant 50ml (One Point)","price":29.0,"barcode":"3661434002687","pack":"35","xref":96,"id":"P053","img":""},{"page":3,"cat":"URIAGE","ar":"يورياج مزيل عرق رول اون 50 مل(للتعرق الشديد)نقاط 3","en":"Uriage Roll-On Deodorant 50ml (for heavy sweating) 3 points","price":29.0,"barcode":"3661434004575","pack":"35","xref":97,"id":"P054","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant Fragrance Free","price":24.0,"barcode":"5281018019023","pack":"12","xref":98,"id":"P055","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant Fragrance Free","price":36.0,"barcode":"5281018003039","pack":"12","xref":99,"id":"P056","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant Pacific Islands","price":34.0,"barcode":"5281018003176","pack":"12","xref":100,"id":"P057","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant - Cool Breeze","price":34.0,"barcode":"5281018003183","pack":"12","xref":101,"id":"P058","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant - Cool Breeze 1+1","price":42.0,"barcode":"5281018086087","pack":"12","xref":102,"id":"P059","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant Elder Rose","price":34.0,"barcode":"5281018003152","pack":"12","xref":104,"id":"P060","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant - Indian Bakhour","price":34.0,"barcode":"5281018003886","pack":"12","xref":105,"id":"P061","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant - Beauty Pearl","price":34.0,"barcode":"5281018003909","pack":"12","xref":106,"id":"P062","img":""},{"page":3,"cat":"BEESLINE","ar":"","en":"Beesline Whitening Roll-On Deodorant - Cotton Candy","price":34.0,"barcode":"5281018003855","pack":"12","xref":107,"id":"P063","img":""},{"page":3,"cat":"December offer/SNC","ar":"كريم 20 جم","en":"SNC لتجاعيد العيون SNC Eye Wrinkle Cream","price":20.0,"barcode":"6971929620720","pack":"12","xref":108,"id":"P064","img":""},{"page":3,"cat":"December offer/SNC","ar":"صابون تفتيح بشرة بنبق البحر 108 جم","en":"SNC SNC Soap for Skin Lightening with Sea Buckthorn","price":8.0,"barcode":"6971929620539","pack":"48","xref":109,"id":"P065","img":""},{"page":3,"cat":"December offer/SNC","ar":"كريم لشد التجاعيد 55 جم","en":"SNC SNC Cream for Wrinkle Tightening","price":23.0,"barcode":"6920641712190","pack":"24","xref":110,"id":"P066","img":""},{"page":3,"cat":"December offer/SNC","ar":"تونر 100 مل","en":"SNC لشد البشرة والتجاعيد SNC toner for tightening skin and wrinkles","price":25.0,"barcode":"6920641712121","pack":"24","xref":111,"id":"P067","img":""},{"page":3,"cat":"December offer/SNC","ar":"لوشن 110 مل","en":"SNC لشد البشرة والتجاعيد SNC lotion for skin tightening and wrinkles","price":25.0,"barcode":"6920641711315","pack":"24","xref":112,"id":"P068","img":""},{"page":3,"cat":"December offer/Victoria Cologne","ar":"اي فيكتوري كولونيا معطرة 100 ملى ياسمين","en":"Any Victoria Cologne, 100ml, scented Jasmine","price":9.0,"barcode":"6281074742759","pack":"12","xref":113,"id":"P069","img":""},{"page":4,"cat":"","ar":"اي فيكتوري كولونيا معطرة 100 ملى بيج بلسووم","en":"E Victory Cologne, scented, 100 ml, Beige Blossom","price":9.0,"barcode":"6281074742711","pack":"12","xref":119,"id":"P070","img":""},{"page":4,"cat":"","ar":"اي فيكتوري كولونيا معطرة 100 ملى دراك سبيسي","en":"Any Victory Cologne scented 100 ml, dark spice","price":9.0,"barcode":"62810747442735","pack":"12","xref":120,"id":"P071","img":""},{"page":4,"cat":"","ar":"اي فيكتوري كولونيا معطرة 100 ملى ليمي","en":"Any Victory Cologne, scented, 100 ml, Lemi","price":9.0,"barcode":"6281074742742","pack":"12","xref":121,"id":"P072","img":""},{"page":4,"cat":"","ar":"اي فيكتوري كولونيا معطرة 100 ملى اكو","en":"Any Victory Cologne, scented, 100 ml available","price":9.0,"barcode":"6281074742698","pack":"12","xref":122,"id":"P073","img":""},{"page":4,"cat":"","ar":"اي فيكتوري كولونيا معطرة 100 ملى جرنتا تي","en":"Any Victory Cologne, scented, 100 ml, Grenta T","price":9.0,"barcode":"62810747442728","pack":"12","xref":123,"id":"P074","img":""},{"page":4,"cat":"CAP CREAM","ar":"كاب عصار كريم مبيض للوجة والجسم 150 مل","en":"Cap Asar Cream, Whitening for Face and Body, 150 ml","price":15.5,"barcode":"6291103984012","pack":"12","xref":124,"id":"P075","img":""},{"page":4,"cat":"CAP CREAM","ar":"كاب كريم صنفرة ومبيض للجسم 500 جم","en":"Cap Cream Exfoliating and Whitening Body Cream 500 grams","price":29.0,"barcode":"6291100274000","pack":"12","xref":125,"id":"P076","img":""},{"page":4,"cat":"Hair treatment","ar":",نيزورال شامبو ضد القشره, لعالج قشرة الشعر والتهاب الجلد الدهني","en":"","price":20.0,"barcode":"214456797683","pack":"12","xref":126,"id":"P077","img":""},{"page":4,"cat":"Peppermint","ar":"","en":"Cool Caps Mint – Caps Mint","price":6.85,"barcode":"5425010092251","pack":"32","xref":127,"id":"P078","img":""},{"page":4,"cat":"Peppermint","ar":"","en":"Cool Caps Strawberry – Caps Strawberry","price":6.75,"barcode":"5425010096396","pack":"32","xref":128,"id":"P079","img":""},{"page":4,"cat":"Peppermint","ar":"أغطية باردة بنكهة النعناع قابلة للفتح","en":"Cool Caps Mint Slide Open 40 Pc","price":11.85,"barcode":"5425010097492","pack":"24","xref":129,"id":"P080","img":""},{"page":4,"cat":"Peppermint","ar":"","en":"Papermints Belgium Fresh Breathبيبِرمينتس بلجيكا نفس منعش","price":9.5,"barcode":"5425010095573","pack":"24","xref":130,"id":"P081","img":""},{"page":4,"cat":"Peppermint","ar":"بخاخ بابيرمينت بالفراولة","en":"Spray Papermint Strawberry 20 ml","price":5.75,"barcode":"6921522307160","pack":"24","xref":131,"id":"P082","img":""},{"page":4,"cat":"Peppermint","ar":"بخاخ بابيرمينت","en":"Spray Papermint Mint 20 ml","price":5.75,"barcode":"6921522307177","pack":"24","xref":132,"id":"P083","img":""},{"page":4,"cat":"Peppermint","ar":"رذاذ شعور باالنتعاش بنكهة الفراولة","en":"Spray Feel Cool Strawberry 20 ml","price":5.75,"barcode":"6921522307184","pack":"24","xref":133,"id":"P084","img":""},{"page":4,"cat":"Peppermint","ar":"بخاخ شعور بالنعناع المنعش","en":"Spray Feel Cool Mint 20 ml","price":5.75,"barcode":"6921522307191","pack":"24","xref":134,"id":"P085","img":""},{"page":4,"cat":"Peppermint","ar":"","en":"Strips Japan – Mint Mouth Freshener","price":6.85,"barcode":"5425010096013","pack":"24","xref":135,"id":"P086","img":""},{"page":4,"cat":"Close-up","ar":"معجون كلوس اب دايموند 75 مل شد","en":"Close Up Diamond Toothpaste 75ml Strong","price":7.5,"barcode":"8934839122485","pack":"12","xref":136,"id":"P087","img":""},{"page":4,"cat":"Listerine","ar":"لسترين غسول فم توتال كير 500 مل 6 *1","en":"Listerine Total Care Mouthwash 500 ml 6*1","price":13.0,"barcode":"3574661057088","pack":"12","xref":137,"id":"P088","img":""},{"page":4,"cat":"Listerine","ar":"ليسترين غسول فم مطهر","en":"Listerine mouthwash, antiseptic, for tartar control 500mlللتحكم في الجير500مل","price":13.0,"barcode":"6001135009535","pack":"12","xref":138,"id":"P089","img":""},{"page":4,"cat":"Listerine","ar":"ليسترين غسول فم العناية الكاملة لالسنان توتال كير 10 في 1_ 500 مل","en":"Listerine Total Care 10-in-1 Complete Oral Care Mouthwash _500ml","price":13.0,"barcode":"6003001015596","pack":"12","xref":139,"id":"P090","img":""},{"page":4,"cat":"Listerine","ar":"ليسترين غسول فم 500 مل مذاق أقل حدة","en":"Listerine Mouthwash 500 ml, milder taste","price":13.0,"barcode":"3574661397634","pack":"12","xref":141,"id":"P091","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم فريش برست 500 مل","en":"Listerine Fresh Burst Mouthwash 500 ml","price":13.0,"barcode":"8992725910431","pack":"12","xref":150,"id":"P092","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم األصلي انتعاش وقوة 500 مل","en":"Listerine Original Mouthwash, Freshness and Strength, 500 ml","price":13.0,"barcode":"8992725910226","pack":"12","xref":151,"id":"P093","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم برائحة الحمضيات المنعشة 500 مل","en":"Listerine mouthwash with a refreshing citrus scent, 500 ml","price":13.0,"barcode":"8991111153278","pack":"12","xref":152,"id":"P094","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم بخالصة المسواك غسول الفم 500 مل","en":"Listerine Mouthwash with Miswak Extract, 500 ml","price":13.0,"barcode":"3574661303932","pack":"12","xref":153,"id":"P095","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم ملتي بروتكت زيرو 500 مل","en":"Listerine Multi-Protect Zero Mouthwash 500 ml","price":13.0,"barcode":"8850007817437","pack":"12","xref":154,"id":"P096","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم زيرو يومي 500 مل","en":"Listerine Zero Daily Mouthwash 500 ml","price":13.0,"barcode":"8991111153056","pack":"12","xref":155,"id":"P097","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم كول منت 500 مل","en":"Listerine Cool Mint Mouthwash 500 ml","price":13.0,"barcode":"3574661177137","pack":"12","xref":156,"id":"P098","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم بنكهة البطيخ 250 مل","en":"Listerine watermelon-flavored mouthwash 250 ml","price":8.33,"barcode":"8850007818250","pack":"24","xref":157,"id":"P099","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم مطهر بالساكورا والخوخ 250 مل 250","en":"Listerine Mouthwash Antiseptic with Sakura and Peach ml","price":8.33,"barcode":"8850007818038","pack":"24","xref":158,"id":"P100","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم كوول مينت 250 مل","en":"Listerine Cool Mint Mouthwash 250 ml","price":8.33,"barcode":"8992725910332","pack":"24","xref":159,"id":"P101","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم التحكم فى الجير 250 مل","en":"Listerine Mouthwash Tartar Control 250 ml","price":8.33,"barcode":"8992725910455","pack":"24","xref":160,"id":"P102","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم اورجينال 250 مل","en":"Listerine Original Mouthwash 250 ml","price":8.33,"barcode":"8992725910202","pack":"24","xref":161,"id":"P103","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم ملتي بروتكت هيلثي برايت 250 مل","en":"Listerine Multi-Protect Healthy Bright Mouthwash 250 ml","price":8.33,"barcode":"8850007817536","pack":"24","xref":161,"id":"P104","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم بالشاي األخضر 250 مل","en":"Listerine Mouthwash with Green Tea 250 ml","price":8.33,"barcode":"8991111152080","pack":"24","xref":162,"id":"P105","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم فريش بيرست 250 مل","en":"Listerine Fresh Burst Mouthwash 250 ml","price":8.33,"barcode":"8992725910424","pack":"24","xref":163,"id":"P106","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم الحماية المتعددة زيرو 250 مل","en":"Listerine Multi-Protection Zero Mouthwash 250 ml","price":8.33,"barcode":"8991111153049","pack":"24","xref":164,"id":"P107","img":""},{"page":5,"cat":"","ar":"ليسترين غسول فم الحماية المتعددة زيرو 250 مل","en":"Listerine Multi-Protection Zero Mouthwash 250 ml","price":8.33,"barcode":"8991111153070","pack":"24","xref":165,"id":"P108","img":""},{"page":5,"cat":"Colgate","ar":"غسول الفم بالنعناع اوبتك وايت من كولجيت","en":"Colgate Optic White Mint Mouthwash 500 ml مل","price":13.0,"barcode":"7891024179482","pack":"12","xref":167,"id":"P109","img":""},{"page":5,"cat":"Colgate","ar":"غسول فم بالكس بالنعناع المنعش من كولجيت , 500 مل","en":"Colgate Plax Refreshing Mint Mouthwash, 500 ml","price":13.0,"barcode":"8850006304846","pack":"12","xref":168,"id":"P110","img":""},{"page":5,"cat":"Colgate","ar":"غسول فم بالكس بالنعناع المنعش من كولجيت , 500 مل","en":"Colgate Plax Refreshing Mint Mouthwash, 500 ml","price":13.0,"barcode":"8850006305515","pack":"12","xref":169,"id":"P111","img":""},{"page":5,"cat":"Colgate","ar":"كولجيت معجون اسنان بالحبة السوداء + حماية المينا -75 مل","en":"Colgate Black Seed Toothpaste + Enamel Protection - 75 ml","price":7.9,"barcode":"6920354834486","pack":"48","xref":170,"id":"P112","img":""},{"page":5,"cat":"Colgate","ar":"كولجيت معجون اسنان مستخلصات الطبيعة بالفحم 75 مل","en":"Colgate Natural Extracts Charcoal Toothpaste 75 ml","price":7.9,"barcode":"6920354823152","pack":"48","xref":171,"id":"P113","img":""},{"page":5,"cat":"Colgate","ar":"كولجيت معجون اسنان اوبتيك وايت تبيض مستمر 75 مل 75","en":"Colgate Optic White Toothpaste Continuous Whitening ml","price":7.9,"barcode":"8718951286733","pack":"48","xref":172,"id":"P114","img":""},{"page":5,"cat":"Colgate","ar":"كولجيت معجون اسنان اوبتيك وايت بالفحم 75 مل","en":"Colgate Optic White Toothpaste with Charcoal 75 ml","price":7.9,"barcode":"8718951264618","pack":"48","xref":173,"id":"P115","img":""},{"page":5,"cat":"Colgate","ar":"كولجيت معجون اسنان لمستخدمي القهوة والشاي 75 مل","en":"Colgate toothpaste for coffee and tea users 75 ml","price":7.9,"barcode":"8718951509627","pack":"48","xref":174,"id":"P116","img":""},{"page":5,"cat":"Colgate","ar":"كولجيت معجون أسنان أطفال فراولة 50 مل","en":"Colgate Strawberry Kids Toothpaste 50ml","price":3.5,"barcode":"6920354812859","pack":"144","xref":175,"id":"P117","img":""},{"page":6,"cat":"Sunsodyne/// Egyptian/December offer","ar":"فرشة اسنان سنسوداين ابو غطاء","en":"Sensodyne toothbrush with cap","price":2.5,"barcode":"3094901410003","pack":"120","xref":179,"id":"P118","img":""},{"page":6,"cat":"Sunsodyne/// Egyptian/December offer","ar":"معجون اسنان عناية متعددة + تبييض من سنسوداين - 50 مل","en":"Sensodyne Multi-Care + Whitening Toothpaste - 50 ml","price":9.0,"barcode":"5000198257502","pack":"12","xref":180,"id":"P119","img":""},{"page":6,"cat":"Sunsodyne/// Egyptian/December offer","ar":"معجون اسنان انتعاش زائد من سنسوداين - 50 مل","en":"Sensodyne Extra Fresh Toothpaste - 50 ml","price":9.0,"barcode":"5000198257502","pack":"12","xref":181,"id":"P120","img":""},{"page":6,"cat":"Sunsodyne/// Egyptian/December offer","ar":"سنسوداين معجون اسنان اورجينال عادى 75 مل","en":"Sensodyne Original Regular Toothpaste 75ml","price":13.5,"barcode":"9502930974921","pack":"12","xref":182,"id":"P121","img":""},{"page":6,"cat":"Sunsodyne/// Egyptian/December offer","ar":"سنسوداين معجون اسنان جل التنظيف العميق 75 مل","en":"Sensodyne Deep Clean Gel Toothpaste 75 ml","price":13.5,"barcode":"6805699955006","pack":"12","xref":183,"id":"P122","img":""},{"page":6,"cat":"Sunsodyne/// Egyptian/December offer","ar":"معجون اسنان حماية متكاملة مع نفس منعش من سنسوداين -75 مل","en":"Sensodyne Complete Protection Toothpaste with Fresh Breath - 75 ml","price":13.5,"barcode":"5054563993779","pack":"12","xref":184,"id":"P123","img":""},{"page":6,"cat":"Sunsodyne/// Egyptian/December offer","ar":"معجون اسنان عناية متعددة وتبييض األسنان من سنسوداين -75 مل","en":"Sensodyne Multi-Care and Whitening Toothpaste - 75 ml","price":13.5,"barcode":"9502930974891","pack":"12","xref":185,"id":"P124","img":""},{"page":6,"cat":"December offer/Marvis","ar":", معجون اسنان بالقرفة والنعناع من مارفيس 85 مل","en":"Marvis Cinnamon and Mint Toothpaste, 85 ml","price":20.0,"barcode":"8004395111763","pack":"12","xref":187,"id":"P125","img":""},{"page":6,"cat":"December offer/Marvis","ar":"معجون أسنان ياسمين و نعناع من مارفيس -85 مل","en":"Marvis Jasmine & Mint Toothpaste - 85 ml","price":20.0,"barcode":"8004395111756","pack":"12","xref":188,"id":"P126","img":""},{"page":6,"cat":"December offer/Marvis","ar":"معجون اسنان نعناع كالسيكي قوي من مارفيس -85 مل","en":"Marvis Classic Strong Mint Toothpaste - 85 ml","price":20.0,"barcode":"8004395111701","pack":"12","xref":189,"id":"P127","img":""},{"page":6,"cat":"December offer/Marvis","ar":"معجون اسنان مبيض بالنعناع من مارفيس ,85 مل","en":"Marvis Whitening Toothpaste with Mint, 85 ml","price":20.0,"barcode":"8004395111718","pack":"12","xref":190,"id":"P128","img":""},{"page":6,"cat":"December offer/Marvis","ar":", معجون اسنان اماريلي عرق السوس من مارفيس 85 مل","en":"Marvis Amarelli Licorice Toothpaste, 85 ml","price":20.0,"barcode":"8004395111749","pack":"12","xref":191,"id":"P129","img":""},{"page":6,"cat":"December offer/Marvis","ar":"مارفيس معجون األسنان بالزنجبيل والنعناع 85 مل","en":"Marvis Ginger & Mint Toothpaste 85ml","price":20.0,"barcode":"8004395111732","pack":"12","xref":192,"id":"P130","img":""},{"page":6,"cat":"December offer/Marvis","ar":"معجون أسنان مبيض بنكهة النعناع للمدخنين من مارفيس -85 مل","en":"Marvis Whitening Toothpaste with Mint Flavor for Smokers - 85 ml","price":20.0,"barcode":"8004395111817","pack":"12","xref":193,"id":"P131","img":""},{"page":6,"cat":"SUDO","ar":"215  كريم سودو للحفاضات و االكزيما جم","en":"Sudo Cream for Diapers and Eczema 125g","price":26.5,"barcode":"5011025045001","pack":"12","xref":194,"id":"P132","img":""},{"page":6,"cat":"FIM FRESH","ar":"فيم فريش بخاخ غسول نسائى 215 مل","en":"fim Fresh Women's Wash Spray 125 ml","price":14.5,"barcode":"5000167002126","pack":"24","xref":195,"id":"P133","img":""},{"page":6,"cat":"FIM FRESH","ar":"فيم غسول نسائي فريش للمناطق الحميمية بفاعلية ثالثية للنساء","en":"Vim Fresh Women's Wash for intimate areas with triple action for women, 250 ml","price":13.2,"barcode":"5010724525951","pack":"24","xref":196,"id":"P134","img":""},{"page":6,"cat":"FIM FRESH","ar":"فيم فرش غسول نسائي منظف للمناطق الحساسة 250","en":"Vim Women’s Cleansing Wash for Intimate Areas 250 ml","price":13.2,"barcode":"5010724533673","pack":"24","xref":197,"id":"P135","img":""},{"page":6,"cat":"FIM FRESH","ar":"فيم غسول نسائي فريش للمناطق الحساسة للنساء بخالصة الصبار الملطف 250","en":"Vim Fresh Women's Wash for Sensitive","price":13.2,"barcode":"5010724525937","pack":"24","xref":198,"id":"P136","img":""},{"page":6,"cat":"FIM FRESH","ar":"فيم غسول نسائي فريش للمناطق الحميمية مع ايونات الفضة 250 مل","en":"FEM Fresh Women's Wash for Intimate Areas with Silver Ions 250 ml","price":13.2,"barcode":"5010724525944","pack":"24","xref":199,"id":"P137","img":""},{"page":6,"cat":"FIM FRESH","ar":"فيم فريش بودرة نسائية 200 جرام","en":"Vim Fresh Women's Powder 200 grams","price":11.8,"barcode":"5000167014174","pack":"48","xref":200,"id":"P138","img":""},{"page":6,"cat":"VASELINE","ar":"فازلين جل مرطب للجسم 100 جم 100","en":"Vaseline Body Moisturizing Gel g","price":6.5,"barcode":"","pack":"48","xref":201,"id":"P139","img":""},{"page":7,"cat":"","ar":"لوشن فازلين بالكاكاو 275 مل","en":"Vaseline cocoa lotion 725ml","price":22.0,"barcode":"8901030912986","pack":"12","xref":206,"id":"P140","img":""},{"page":7,"cat":"GLYSOLID","ar":"جليسوليد لوشن مرطب للجسم كالسيك","en":"Glysomed Classic Body Moisturizing Lotion 250ml","price":7.5,"barcode":"4000196910059","pack":"12","xref":207,"id":"P141","img":""},{"page":7,"cat":"GLYSOLID","ar":"جليسوليد كريم 715 جرام","en":"Glysolid Cream 125 grams","price":10.0,"barcode":"4000196910691","pack":"72","xref":208,"id":"P142","img":""},{"page":7,"cat":"GLYSOLID","ar":"جليسوليد كريم للبشرة 250 جم","en":"Glysolid skin cream 250g","price":12.66,"barcode":"4000196901187","pack":"36","xref":209,"id":"P143","img":""},{"page":7,"cat":"GLYSOLID","ar":"جليسوليد كريم للبشرة 400 جم","en":"Glysolid skin cream 400g","price":19.0,"barcode":"4000196901415","pack":"30","xref":210,"id":"P144","img":""},{"page":7,"cat":"December offer/Water Wipes","ar":"مناديل ووتر وايبس إصدار أثناء التنقل شد 82 منديل","en":"Water Wipes On-the-Go Pack, 28 wipes","price":8.5,"barcode":"5099514002018","pack":"16","xref":211,"id":"P145","img":""},{"page":7,"cat":"December offer/Water Wipes","ar":"مناديل ووتر وايبس سوذين 84 منديل","en":"Sudin wipes and tissues","price":10.0,"barcode":"5099514003114","pack":"12","xref":212,"id":"P146","img":""},{"page":7,"cat":"December offer/Water Wipes","ar":"مناديل ووتر وايبس للكبار شد 30 منديل","en":"Adult Water Wipes, pack of 30 wipes","price":10.0,"barcode":"5099514400210","pack":"12","xref":213,"id":"P147","img":""},{"page":7,"cat":"December offer/Water Wipes","ar":"مناديل ووتر وايبس للعناية باألطفال والكبار شد 84 منديل","en":"Water Wipes for baby and adult care, pack of 48 wipes","price":10.0,"barcode":"5099514003107","pack":"12","xref":214,"id":"P148","img":""},{"page":7,"cat":"December offer/Water Wipes","ar":"مناديل ووتر وايبس لألطفال شد 60 منديل","en":"Water wipes for kids, pack of 60 wipes","price":10.0,"barcode":"196064430791","pack":"12","xref":215,"id":"P149","img":""},{"page":7,"cat":"Imported///// Nivea","ar":"نيفيا لوشن نتشورال جلو 400 مل","en":"Nivea Natural Glow Lotion 400ml","price":12.5,"barcode":"4005900788962","pack":"12","xref":216,"id":"P150","img":""},{"page":7,"cat":"Imported///// Nivea","ar":"نيفيا لوشن جسم ريبير كير 400 مل","en":"Nivea Body Lotion Repair Care 400ml","price":12.5,"barcode":"4005808093021","pack":"12","xref":218,"id":"P151","img":""},{"page":7,"cat":"Imported///// Nivea","ar":"لوشن جسم طبيعي نيفيا","en":"nivea natural body lotion 400ml","price":12.5,"barcode":"4005900011817","pack":"12","xref":219,"id":"P152","img":""},{"page":7,"cat":"Imported///// Nivea","ar":"نيفيا - لوشن اكسبرس هيدريشن سريع االمتصاص للجسم -400 مل","en":"Nivea - Express Hydration Fast Absorbing Body Lotion - 400 ml","price":12.5,"barcode":"4005808280827","pack":"12","xref":220,"id":"P153","img":""},{"page":7,"cat":"Imported///// Nivea","ar":"لوشن الجسم المرطب بالصبار من نيفيا -400 مل","en":"Nivea Aloe Vera Moisturizing Body Lotion - 400 ml","price":12.5,"barcode":"4005900490612","pack":"12","xref":221,"id":"P154","img":""},{"page":7,"cat":"Imported///// Nivea","ar":"لوشن الجسم ناتشورالي جود بالشوفان الطبيعي والعناصر المغذية شفاف 400 ملليلتر","en":"Naturally Good Body Lotion with Natural Oats and Nourishing Ingredients, Transparent, 400ml","price":12.5,"barcode":"4005900835680","pack":"12","xref":222,"id":"P155","img":""},{"page":7,"cat":"Imported///// Nivea","ar":"نيفيا لوشن سنشويل مسك -400 مل","en":"Vivia Lotion Sensual Musk - 400 ml","price":12.5,"barcode":"4005808704514","pack":"12","xref":223,"id":"P156","img":""},{"page":7,"cat":"JOHNSON BABY","ar":"جونسون زيت أطفال 500 مل","en":"Johnson's Baby Oil 500 ml","price":18.5,"barcode":"3574669909099","pack":"12","xref":224,"id":"P157","img":""},{"page":7,"cat":"JOHNSON BABY","ar":"جونسون زيت اطفال 200 مل","en":"Johnson's Baby Oil 200 ml","price":9.0,"barcode":"381052316343","pack":"24","xref":225,"id":"P158","img":""},{"page":7,"cat":"JOHNSON BABY","ar":"جونسون شامبو أطفال 200 مل","en":"Johnson's Baby Shampoo 200 ml","price":7.0,"barcode":"3574669907552","pack":"24","xref":226,"id":"P159","img":""},{"page":7,"cat":"JOHNSON BABY","ar":"جونسون شامبو أطفال 300 مل","en":"Johnson's Baby Shampoo 300 ml","price":10.0,"barcode":"3574661743202","pack":"12","xref":227,"id":"P160","img":""},{"page":7,"cat":"JOHNSON BABY","ar":"جونسون شامبو أطفال 500 مل","en":"Johnson's Baby Shampoo 500 ml","price":14.0,"barcode":"3574669907545","pack":"12","xref":228,"id":"P161","img":""},{"page":7,"cat":"JOHNSON BABY","ar":"جونسون شامبو أطفال 750","en":"Johnson's Baby Shampoo 750","price":16.5,"barcode":"336757775988","pack":"12","xref":229,"id":"P162","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي بوكس+4","en":"Baby joy (4+) jumbo Box 88 Diapers","price":73.1,"barcode":"6281008298680","pack":"","xref":null,"id":"P163","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي بوكس 2","en":"Baby joy (2) jumbo Box 136 Diapers","price":73.1,"barcode":"6281008929911","pack":"","xref":null,"id":"P164","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي بوكس 3","en":"Baby joy (3) jumbo Box 104 Diapers","price":73.1,"barcode":"6281008298284","pack":"","xref":null,"id":"P165","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي بوكس 4","en":"Baby joy (4) jumbo Box 96 Diapers","price":73.1,"barcode":"6281008298383","pack":"","xref":null,"id":"P166","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي بوكس 5","en":"Baby joy (5) jumbo Box 80 Diapers","price":73.1,"barcode":"6281008298482","pack":"","xref":null,"id":"P167","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي بوكس 6","en":"Baby joy (6) jumbo Box 60 Diapers","price":73.1,"barcode":"6281008299526","pack":"","xref":null,"id":"P168","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي بوكس 7","en":"Baby joy (7) jumbo Box 54 Diapers","price":73.1,"barcode":"6281008292725","pack":"","xref":null,"id":"P169","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي كلوت 5","en":"Baby joy (5) jumbo culotte 72 Diapers","price":73.1,"barcode":"6281008346145","pack":"","xref":null,"id":"P170","img":""},{"page":8,"cat":"Baby Joy Box / Coming Soon","ar":"بيبي جوي كلوت 6","en":"Baby joy (6) culotte 60 Diapers","price":73.1,"barcode":"6281008346152","pack":"","xref":null,"id":"P171","img":""},{"page":8,"cat":"ARM&HAMMER","ar":"مزيل العرق اسنشيالز روزماري الفندر من ارم هامر ,17 جم","en":"Arm & Hammer Essentials Rosemary Lavender Deodorant, 71g","price":10.8,"barcode":"33200190202","pack":"12","xref":232,"id":"P172","img":""},{"page":8,"cat":"ARM&HAMMER","ar":"17 جرام  رم اند همر مزيل العرق اسينشالز جونيبر بيري 17","en":"Ramm & Hammer Essentials Juniper Berry Deodorant grams","price":10.8,"barcode":"33200005469","pack":"12","xref":233,"id":"P173","img":""},{"page":8,"cat":"ARM&HAMMER","ar":"مزيل العرق اسنشيالز روزماري الفندر من ارم هامر ,17 جم","en":"Arm & Hammer Essentials Rosemary Lavender Deodorant, 71g","price":10.8,"barcode":"33200197935","pack":"12","xref":234,"id":"P174","img":""},{"page":8,"cat":"LADY SPEED STICK","ar":"مزيل مانع للتعرق تين سبرت سويت ستروبيري من ليدي سبيد ستيك - 65 غ","en":"Lady Speed Stick Anti-Perspirant Deodorant Teen Spirit Sweet Strawberry - 65g","price":11.5,"barcode":"22200961516","pack":"12","xref":235,"id":"P175","img":""},{"page":8,"cat":"LADY SPEED STICK","ar":"ليدي سبيد ستيك مزيل عرق ستيك 65 جم انفيزبل دراي شاور فريش","en":"Lady Speed Stick Deodorant Stick 65g Invisible Dry Shower Fresh","price":11.5,"barcode":"22200954419","pack":"12","xref":236,"id":"P176","img":""},{"page":8,"cat":"LADY SPEED STICK","ar":"مضاد تعرق شيري بلوسوم من ليدي سبيد ستيك – 65 جرام","en":"Lady Speed Stick Cherry Blossom Antiperspirant – 65g","price":11.5,"barcode":"22200750318","pack":"12","xref":237,"id":"P177","img":""},{"page":8,"cat":"LADY SPEED STICK","ar":"مضاد تعرق بينك كراش من ليدي سبيد ستيك – 65 جرام","en":"Pink Crush Antiperspirant from Lady Speed Stick – 65 grams","price":11.5,"barcode":"22200964081","pack":"12","xref":238,"id":"P178","img":""},{"page":8,"cat":"DOVE","ar":"دوف كريم للعرق اورجينال 50 مل","en":"Dove Original Antiperspirant Cream 50 ml","price":10.25,"barcode":"80466468","pack":"48","xref":239,"id":"P179","img":""},{"page":8,"cat":"DOVE","ar":"صابون دوف ألمانى 315 جم أزرق","en":"Dove German Soap 135g Blue","price":4.35,"barcode":"67238891190","pack":"48","xref":240,"id":"P180","img":""},{"page":8,"cat":"DOVE","ar":"دوف مزيل عرق بخاخ اوريجنال بدون كحول 150 مل","en":"Dove Original Spray Deodorant, Alcohol-Free, 150 ml","price":9.5,"barcode":"","pack":"24","xref":241,"id":"P181","img":""},{"page":8,"cat":"DOVE","ar":"دوف مزيل عرق بخاخ ادفانسيد ايفن تاون 150 مل","en":"Dove Antiperspirant Spray with Collagen 150 ml","price":9.5,"barcode":"","pack":"24","xref":242,"id":"P182","img":""},{"page":8,"cat":"DOVE","ar":"دوف مزيل عرق بخاخ رمان 150 مل","en":"Dove Pomegranate Deodorant Spray 150 ml","price":9.5,"barcode":"","pack":"24","xref":243,"id":"P183","img":""},{"page":8,"cat":"DOVE","ar":"دوف مزيل عرق رول احمر انتعاش الرمان 50 مل","en":"Dove Red Roll-On Deodorant, Pomegranate Fresh, 50 ml","price":9.5,"barcode":"6221155607652","pack":"12","xref":244,"id":"P184","img":""},{"page":8,"cat":"DOVE","ar":"دوف مزيل عرق رول اخضر برائحة الخيار 50 مل","en":"Dove Green Roll-On Deodorant with Cucumber Scent 50 ml","price":9.5,"barcode":"6221155607683","pack":"12","xref":245,"id":"P185","img":""},{"page":8,"cat":"DOVE","ar":"دوف مزيل عرق رول ازرق العطر االصلي 50 مل","en":"Dove Blue Roll-On Deodorant Original Fragrance 50 ml","price":9.5,"barcode":"6221155607669","pack":"12","xref":246,"id":"P186","img":""},{"page":9,"cat":"","ar":"دوف شامبو ضد تساقط الشعر 400 مل","en":"Dove Anti-Hair Fall Shampoo 400 ml","price":10.0,"barcode":"6281006423428","pack":"12","xref":260,"id":"P187","img":""},{"page":9,"cat":"","ar":"دوف شامبو عناية يومية 400 مل","en":"Dove Daily Care Shampoo 400 ml","price":10.0,"barcode":"6281006423381","pack":"12","xref":261,"id":"P188","img":""},{"page":9,"cat":"","ar":"دوف شامبو للعناية بالشعر بالزيوت المغذية 400 مل","en":"Dove Hair Care Shampoo with Nourishing Oils 400 ml","price":10.0,"barcode":"6281006423480","pack":"12","xref":262,"id":"P189","img":""},{"page":9,"cat":"Koji-san","ar":"كوجي سان 315 جم","en":"Koji Sun Brightening Soap for Skin 135g, Firming","price":5.0,"barcode":"4809013300017","pack":"48","xref":263,"id":"P190","img":""},{"page":9,"cat":"REXONA","ar":"ريكسونا مزيل عرق رول انفيزبل دراي فريش + 50 مل","en":"Rexona Invisible Dry Fresh+ Roll-On Deodorant 50ml","price":5.0,"barcode":"8999999049461","pack":"24","xref":264,"id":"P191","img":""},{"page":9,"cat":"REXONA","ar":"ريكسونا مزيل عرق رول للنساء بودرة + تبييض زائد 50 مل","en":"Rexona Roll-On Deodorant for Women Powder + Extra Whitening 50 ml","price":5.0,"barcode":"8901030928000","pack":"24","xref":265,"id":"P192","img":""},{"page":9,"cat":"REXONA","ar":"ريكسونا مزيل عرق رول بالصبار 50 مل","en":"Rexona Aloe Vera Roll-On Deodorant 50 ml","price":5.0,"barcode":"8901030928017","pack":"24","xref":266,"id":"P193","img":""},{"page":9,"cat":"REXONA","ar":"ريكسونا مزيل عرق رول اون للنساء شاور فريش 50 مل","en":"Rexona Roll-On Deodorant for Women, Shower Fresh 50 ml","price":5.0,"barcode":"8901030927997","pack":"24","xref":267,"id":"P194","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون سيلفر بروتيكت 50 مل","en":"Nivea Silver Protect Roll-On Deodorant 50 ml","price":7.0,"barcode":"4005808307067","pack":"30","xref":268,"id":"P195","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول اون ديب بالك كاربون","en":"Nivea Black Carbon Roll-On Deodoran50ملt","price":7.0,"barcode":"4005808305645","pack":"30","xref":269,"id":"P196","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول اون ديب بالك كاربون دراك وود 50 مل","en":"Nivea Black Carbon Roll-On Deodorant","price":7.0,"barcode":"4005808305625","pack":"30","xref":270,"id":"P197","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون إنفزبل بني للنساء 50 مل","en":"B&W Nivea Women’s Invisible B&W Brown Roll-On Deodorant 50ml","price":7.0,"barcode":"4005808301454","pack":"30","xref":271,"id":"P198","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول اون فرش نتشورال 50 مل","en":"Nivea Roll-On Deodorant Fresh Natural 50ml","price":7.0,"barcode":"4005808303655","pack":"30","xref":272,"id":"P199","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول اون دراك وود 50 مل","en":"Nivea Dry Comfort Roll-On Deodorant 50ml","price":7.0,"barcode":"40058083036565","pack":"30","xref":273,"id":"P200","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أونبريل اند بيوتي 50 مل","en":"Nivea Roll-On Deodorant Pure & Beauty 50 ml","price":7.0,"barcode":"4005808304659","pack":"30","xref":274,"id":"P201","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون ناتشورال فرينيس نسائي 50 مل","en":"Nivea Women's Natural Freshness Roll-On Deodorant 50 ml","price":7.0,"barcode":"4005900248640","pack":"30","xref":275,"id":"P202","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون بودر تاتش نسائي 50 مل","en":"Nivea Women's Roll-On Powder Touch Deodorant 50 ml","price":7.0,"barcode":"4005808881918","pack":"30","xref":276,"id":"P203","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون دراي فرش ازرق 50 مل","en":"Nivea Roll-On Deodorant Extra Bright Silky Texture 50 ml","price":7.0,"barcode":"4005900490124","pack":"30","xref":277,"id":"P204","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون إنفزبل فرش اوكشن 50 مل","en":"Nivea Invisible Fresh Roll-On Deodorant 50ml","price":7.0,"barcode":"4005900477378","pack":"30","xref":278,"id":"P205","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون إنفزبل كلير للنساء 50 مل","en":"B&W Nivea Invisible B&W Roll-On Deodorant for Women 50ml","price":7.0,"barcode":"4005900088246","pack":"30","xref":279,"id":"P206","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أوبروديكت كير 50 مل","en":"Nivea Roll-On Deodorant, Product Care 50 ml","price":7.0,"barcode":"4005900242174","pack":"30","xref":280,"id":"P207","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون فرش أكتيف للرجال 50 مل","en":"Nivea Fresh Active Roll-On Deodorant for Men 50ml","price":7.0,"barcode":"4005808828081","pack":"30","xref":281,"id":"P208","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون كلين بروتكت بخالصة الشبه 50 مل","en":"Nivea Roll-On Anti-Perspirant Clean Protect with Alum Extract 50ml","price":7.0,"barcode":"4005900737120","pack":"30","xref":282,"id":"P209","img":""},{"page":9,"cat":"NIVEA ROLL","ar":"نيفيا مزيل عرق رول أون كول كيك للرجال 50 مل","en":"Nivea Men Cool Kick Roll-On Deodorant 50 ml","price":7.0,"barcode":"4005900087973","pack":"30","xref":283,"id":"P210","img":""},{"page":10,"cat":"NIVEA ROLL","ar":"اكس بخاخ مزيل عرق دارك تمبتيشن 150 مل","en":"Axe Dark Temptation Deodorant Spray 150 m","price":7.0,"barcode":"8901030907852","pack":"12","xref":287,"id":"P211","img":""},{"page":10,"cat":"NIVEA ROLL","ar":"اكس بخاخ مزيل عرق سيرتوس 150 مل","en":"Axe Certus Deodorant Spray 150 ml","price":7.0,"barcode":"8901030907845","pack":"12","xref":289,"id":"P212","img":""},{"page":10,"cat":"NIVEA ROLL","ar":"اكس بخاخ مزيل عرق برائحة العنبر الدافئ 150 مل","en":"Axe Warm Amber Deodorant Spray 150 ml","price":7.0,"barcode":"8901030907883","pack":"12","xref":290,"id":"P213","img":""},{"page":10,"cat":"NIVEA ROLL","ar":"اكس بخاخ مزيل عرق جولد تمبتيشن 150 مل","en":"Axe Gold Temptation Deodorant Spray 150 ml","price":7.0,"barcode":"8901030907876","pack":"12","xref":291,"id":"P214","img":""},{"page":10,"cat":"NIVEA ROLL","ar":"اكس بخاخ مزيل عرق من انتنس 150 مل","en":"Axe Intense Deodorant Spray 150 ml","price":7.0,"barcode":"8901030907951","pack":"12","xref":292,"id":"P215","img":""},{"page":10,"cat":"VITE","ar":"فيت عصار مزيل شعر للبشرة الحساسة 100 مل","en":"Vite Asar Hair Remover for Sensitive Skin 100ml","price":7.0,"barcode":"","pack":"12","xref":293,"id":"P216","img":""},{"page":10,"cat":"VITE","ar":"فيت عصار مزيل شعر للبشرة العادية 100 مل","en":"Vite Asar Hair Remover for Normal Skin 100ml","price":7.5,"barcode":"","pack":"12","xref":294,"id":"P217","img":""},{"page":10,"cat":"FEATHER FLAMINGO","ar":"فيذر فالمنجو شفرات للنساء","en":"Feather Flamingo S","price":5.5,"barcode":"4902470171036","pack":"480","xref":295,"id":"P218","img":""},{"page":10,"cat":"SUNSILK","ar":"صانسيلك شامبو ضد تساقط الشعر بالصبار 400 مل","en":"Sunsilk Anti-Hair Fall Shampoo with Aloe Vera 400 ml","price":9.5,"barcode":"6281006424623","pack":"12","xref":296,"id":"P219","img":""},{"page":10,"cat":"SUNSILK","ar":"صانسيلك شامبو قوة ولمعان بالحنا 400 مل","en":"Sunsilk Strength & Shine Shampoo with Henna 400 ml","price":9.5,"barcode":"6281006424388","pack":"12","xref":297,"id":"P220","img":""},{"page":10,"cat":"SUNSILK","ar":"صانسيلك شامبو كثيف وتطويل بزيت الخروع 400 مل","en":"Sansilk Thickening and Lengthening Shampoo with Castor Oil 400 ml","price":9.5,"barcode":"6281006520899","pack":"12","xref":298,"id":"P221","img":""},{"page":10,"cat":"SUNSILK","ar":"صانسيلك شامبو لمعان ساحر للشعر االسود 400 مل","en":"Sunsilk Shampoo for Magical Shine for Black Hair 400 ml","price":9.5,"barcode":"6281006424562","pack":"12","xref":299,"id":"P222","img":""},{"page":10,"cat":"SUNSILK","ar":"صانسيلك شامبو نعومة الحرير","en":"","price":9.5,"barcode":"6281006424449","pack":"12","xref":300,"id":"P223","img":""},{"page":10,"cat":"GARNIER","ar":"غارنير شامبو بالعسل 400 مل","en":"Garnier Honey Shampoo 400ml","price":9.85,"barcode":"3600541510531","pack":"12","xref":301,"id":"P224","img":""},{"page":10,"cat":"GARNIER","ar":"غارنير شامبو بالفحم وزيت حبة البركة 400 مل","en":"Garnier Charcoal and Black Seed Oil Shampoo 400 ml","price":9.85,"barcode":"3610340652349","pack":"12","xref":302,"id":"P225","img":""},{"page":10,"cat":"GARNIER","ar":"غارنير شامبو بزيت األفوكادو 400 مل","en":"Garnier shampoo with avocado oil 400 ml","price":9.85,"barcode":"3600541177741","pack":"12","xref":303,"id":"P226","img":""},{"page":10,"cat":"GARNIER","ar":"غارنير شامبو بزيت الخروع واللوز 400 مل","en":"Garnier Shampoo with Castor Oil and Almond, 400 ml","price":9.85,"barcode":"3610340078781","pack":"12","xref":304,"id":"P227","img":""},{"page":10,"cat":"GARNIER","ar":"غارنير شامبو بزيت الزيتون 400 مل","en":"Garnier Shampoo with Olive Oil 400 ml","price":9.85,"barcode":"3610340027130","pack":"12","xref":305,"id":"P228","img":""},{"page":10,"cat":"GARNIER","ar":"غارنير شامبو حليب اللوز المغذي 400 مل","en":"Garnier Nourishing Almond Milk Shampoo 400 ml","price":9.85,"barcode":"3610340634185","pack":"12","xref":306,"id":"P229","img":""},{"page":10,"cat":"PANTENE","ar":"بانتين شامبو انسيابي وحريري 735 مل","en":"Pantene Smooth & Silky Shampoo 400 ml","price":9.28,"barcode":"5410076652686","pack":"24","xref":307,"id":"P230","img":""},{"page":10,"cat":"PANTENE","ar":"بانتين شامبو ضد القشرة 735 مل","en":"Pantene Anti-Dandruff Shampoo 400 ml","price":9.28,"barcode":"5410076651627","pack":"24","xref":308,"id":"P231","img":""},{"page":11,"cat":"","ar":"بانتين شامبو عناية ملكية 735 مل","en":"Pantene Royal Care Shampoo 400 ml","price":9.28,"barcode":"5410076652105","pack":"24","xref":312,"id":"P232","img":""},{"page":11,"cat":"DUREX","ar":"واقي ذكري ديوركس فيذرليت الترا 3 حبات","en":"Durex Featherlite Ultra Condoms, 3 pieces","price":6.0,"barcode":"5038483867198","pack":"12","xref":313,"id":"P233","img":""},{"page":11,"cat":"DUREX","ar":"واقي ذكري ديوركس انفيزيبل 3 حبات","en":"Durex Invisible Condoms, 3 pieces","price":6.0,"barcode":"5052197045246","pack":"12","xref":314,"id":"P234","img":""},{"page":11,"cat":"DUREX","ar":"واقي ذكري ديوركس ملون ومعطرة فواكة 3 حبه","en":"Durex colored and fruit-scented condoms, 3 pieces","price":6.0,"barcode":"5010232967984","pack":"12","xref":315,"id":"P235","img":""},{"page":11,"cat":"DUREX","ar":"ديوركس واقي ذكري مضلع ومنقط كثر اثارة","en":"Durex ribbed and dotted condom, highly stimulating","price":6.0,"barcode":"5038483683248","pack":"12","xref":316,"id":"P236","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"مناديل مبللة لألطفال 25 منديل","en":"Mamy wipesWet wipes for kids, 25 wipes, Mamy Wipes","price":2.16,"barcode":"6281000358504","pack":"48","xref":null,"id":"P237","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"أرس جهاز السائل قاتل للناموس","en":"ARS REEFARS REEF mosquito-killing liquid device","price":23.0,"barcode":"8808394310017","pack":"100","xref":317,"id":"P238","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"أرس الصق إلصطياد الصراصير","en":"Glue trap for catching cockroaches","price":14.4,"barcode":"4901080950079","pack":"20","xref":318,"id":"P239","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"أرس قاتل للصراصير","en":"Ars cockroach killer","price":11.25,"barcode":"8850273135341","pack":"12","xref":319,"id":"P240","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"سوفيل كريم للجسم يحمى من الناموس - رائحة الورد 50 ملى","en":"Sofeel Body Cream that protects against mosquitoes - Rose Scent 50 ml","price":11.25,"barcode":"8992772377010","pack":"12","xref":320,"id":"P241","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"بريمد إختبار للحمل","en":"Primed pregnancy test","price":8.2,"barcode":"6939663983006","pack":"200","xref":321,"id":"P242","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقى ذكرى - عبوة 10 حبات","en":"LONG PLEASURE Masculan Waqi Dhikra - LONG PLEASURE , pack of 10 pieces","price":18.0,"barcode":"4019042701543","pack":"12","xref":322,"id":"P243","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقى ذكرى - عبوة 10 حبات","en":"PUR Masculan Protective Memory - PUR 10-pack","price":19.0,"barcode":"4019042701123","pack":"12","xref":323,"id":"P244","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقى ذكرى - عبوة 10 حبات","en":"Gold Masculan Protective Memory - Gold, pack of 10 pieces","price":19.0,"barcode":"4019042701208","pack":"12","xref":324,"id":"P245","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقى ذكرى - عبوة","en":"FRUTTI EDITION","price":19.0,"barcode":"4019042701031","pack":"12","xref":325,"id":"P246","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقي ذكري محبب تايب 2 عبوة","en":"DOTTED","price":19.0,"barcode":"4019042700799","pack":"12","xref":326,"id":"P247","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقي ذكري مضلع ومحبب 3 عبوة","en":"RIBBED & DOTTED تايب","price":19.0,"barcode":"4019042700867","pack":"12","xref":327,"id":"P248","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقي ذكري راحة إضافية تايب 4 عبوة","en":"ANATOMIC","price":19.0,"barcode":"4019042700966","pack":"12","xref":328,"id":"P249","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقى ذكرى - عبوة","en":"Double Protection","price":19.0,"barcode":"4019042701574","pack":"12","xref":323,"id":"P250","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"تايب 1 عبوة ماسكوالن واقي ذكري حساس","en":"Sensitive","price":19.0,"barcode":"4019042700690","pack":"12","xref":329,"id":"P251","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقي ذكري مضلع ومحبب تايب 3 عبوة 3","en":"Ribbed & dotted","price":6.5,"barcode":"4019042700829","pack":"12","xref":330,"id":"P252","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقى ذكرى - عبوة 3","en":"Gold","price":6.5,"barcode":"4019042701161","pack":"12","xref":331,"id":"P253","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقى ذكرى - عبوة 3","en":"PUR","price":6.5,"barcode":"4019042701086","pack":"12","xref":332,"id":"P254","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقي ذكري محبب تايب 2 عبوة 3","en":"DOTTED","price":6.5,"barcode":"4019042700768","pack":"12","xref":333,"id":"P255","img":""},{"page":11,"cat":"Al-Arfaj Categories","ar":"ماسكوالن واقي ذكري راحة إضافية تايب 4 عبوة 3","en":"ANATOMIC","price":6.5,"barcode":"4019042700928","pack":"12","xref":334,"id":"P256","img":""},{"page":12,"cat":"","ar":"ماسكوالن واقى ذكرى - عبوة 3","en":"LONG PLEASURE","price":6.5,"barcode":"4019042701529","pack":"12","xref":338,"id":"P257","img":""},{"page":12,"cat":"","ar":"ماسكوالن واقي ذكري - عبوة 3","en":"Double Protection","price":6.5,"barcode":"4019042701567","pack":"12","xref":339,"id":"P258","img":""},{"page":12,"cat":"","ar":"ماسكوالن واقى ذكرى - عبوة 3","en":"FRUTTI EDITION","price":6.5,"barcode":"4019042701000","pack":"5","xref":340,"id":"P259","img":""},{"page":12,"cat":"","ar":"مسكوالن جل طبي مزلق فليفت 50 ملى","en":"Muskulan gel, medical lubricant, 50 ml lift","price":13.75,"barcode":"4019042701666","pack":"6","xref":341,"id":"P260","img":""},{"page":12,"cat":"","ar":"مسكوالن جل طبى مزلق بالفراولة 75 ملى","en":"Medical Gel Lubricant with Strawberry 75 ml","price":19.25,"barcode":"4019042701451","pack":"6","xref":342,"id":"P261","img":""},{"page":12,"cat":"","ar":"مسكوالن جل طبى مزلق","en":"silk 75 ملى ناعم كالحريرMaskoolan medical gel, smooth and silky, 75 ml","price":19.25,"barcode":"4019042701048","pack":"6","xref":343,"id":"P262","img":""},{"page":12,"cat":"","ar":"مسكوالن جل طبى مزلق بالتفاح األخضر 75 ملى","en":"Maskolan medical gel, slippery, with green apple, 75 ml","price":19.25,"barcode":"4019042701499","pack":"6","xref":344,"id":"P263","img":""},{"page":12,"cat":"","ar":"مسكوالن جل طبى مزلق","en":"warming 75 ملى حراريMedical Gel Lubricant Mascoolan, warming, 75 ml","price":25.0,"barcode":"4019042701475","pack":"6","xref":345,"id":"P264","img":""},{"page":12,"cat":"","ar":"مسكوالن جل طبى مزلق بالكريز األحمر 75 ملى","en":"Masculine leather medical gel, slippery, with red cherry, 75 ml","price":19.25,"barcode":"4019042702588","pack":"6","xref":346,"id":"P265","img":""},{"page":12,"cat":"","ar":"مرطب شفاه","en":"lip balm باكت بطعم الخوخPeach-flavored lip balm pack","price":5.7,"barcode":"8906007930109","pack":"12","xref":347,"id":"P266","img":""},{"page":12,"cat":"","ar":"مرطب شفاه","en":"lip balm باكت بطعم العنبGrape-flavored lip balm pack","price":5.7,"barcode":"8906007930185","pack":"12","xref":348,"id":"P267","img":""},{"page":12,"cat":"","ar":"جولدن جينجر أقراص الزنجبيل بنكهة النعناع 45 جم","en":"Golden Ginger Ginger Tablets with Mint Flavor 45g","price":6.0,"barcode":"88251218429","pack":"12","xref":349,"id":"P268","img":""},{"page":12,"cat":"","ar":"جولدن جينجر أقراص الزنجبيل بنكهة التوت البري 45 جم","en":"Golden Ginger cranberry-flavored ginger tablets 45g","price":6.0,"barcode":"88251218436","pack":"12","xref":350,"id":"P269","img":""},{"page":12,"cat":"","ar":"جولدن جينجر أقراص الزنجبيل الكالسيكية 45 جم","en":"Golden Ginger Classic Ginger Tablets 45g","price":6.0,"barcode":"88251218412","pack":"12","xref":351,"id":"P270","img":""},{"page":12,"cat":"","ar":"جولدن جينجر أقراص الزنجبيل بنكهة الليمون 45 جم","en":"Golden Ginger Lemon Flavored Ginger Tablets 45g","price":6.0,"barcode":"88251218399","pack":"12","xref":352,"id":"P271","img":""},{"page":12,"cat":"","ar":"جولدن جينجر أقراص الزنجبيل بنكهة التوت 45 جم","en":"Golden Ginger Ginger Tablets with Berry Flavor 45g","price":6.0,"barcode":"88251218405","pack":"12","xref":353,"id":"P272","img":""},{"page":12,"cat":"","ar":"جولدن جينجر أقراص الزنجبيل بنكهة البرتقال 45 جم","en":"Golden Ginger Orange Flavored Ginger Tablets 45g","price":6.0,"barcode":"88251218375","pack":"12","xref":354,"id":"P273","img":""},{"page":12,"cat":"","ar":"بالستر عادى","en":"smsrt treaty -100 قطعةRegular plaster SMSRT Treaty - 100 pieces","price":4.1,"barcode":"6224000549466","pack":"144","xref":355,"id":"P274","img":""},{"page":12,"cat":"","ar":"ضماد حراري لتخفيض ألم العضالت والمفاصل","en":"Heat pack to reduce muscle and joint pain","price":7.5,"barcode":"6222023896673","pack":"24","xref":null,"id":"P275","img":""},{"page":12,"cat":"MAGIC CARE","ar":"ماجيك كير لصقة انف بالفحم شد 6 حبة","en":"Magic Care Charcoal Nose Strip, Pack of 6","price":5.57,"barcode":"6943909613053","pack":"12","xref":356,"id":"P276","img":""},{"page":12,"cat":"MAGIC CARE","ar":"ماجيك كير لصقة انف باللورد شد 6 حبة","en":"Magic Care Nose Strip with Lord, Tight 6 Pieces","price":5.57,"barcode":"6943909613022","pack":"12","xref":357,"id":"P277","img":""},{"page":12,"cat":"MAGIC CARE","ar":"ماجيك كير لصقة انف بزبدة الكاكاو شد 6 حبة","en":"Magic Care Nose Strip with Cocoa Butter, Pack of 6","price":5.57,"barcode":"6943909613039","pack":"12","xref":358,"id":"P278","img":""},{"page":12,"cat":"MAGIC CARE","ar":"","en":"Magic Care Bath Leaf Pack, 3 pieces","price":5.99,"barcode":"6972095312143","pack":"144","xref":359,"id":"P279","img":""},{"page":12,"cat":"MAGIC CARE","ar":"ماجيك كير مرطب شفايف كارت 4 حبة","en":"Magic Care Lip Balm, Pack of 4","price":5.99,"barcode":"6977011590155","pack":"12","xref":360,"id":"P280","img":""},{"page":12,"cat":"MAGIC CARE","ar":"ماجيك كير قطن مكياج 160 حبة","en":"Magic Care Makeup Cotton 160 Pieces","price":6.14,"barcode":"6920250902722","pack":"72","xref":361,"id":"P281","img":""},{"page":12,"cat":"MAGIC CARE","ar":"ماجيك كير اعواد اذن عبوة شد 300 عود","en":"Magic Care Ear Sticks Pack, 300 Sticks","price":3.42,"barcode":"6943482300234","pack":"120","xref":362,"id":"P282","img":""},{"page":13,"cat":"","ar":"ماجيك كير اعواد اذن عبوة شد 200 عود","en":"Magic Care Ear Sticks Pack, 200 sticks","price":2.49,"barcode":"6943482300227","pack":"144","xref":366,"id":"P283","img":""},{"page":13,"cat":"","ar":"ماجيك كير اعواد اذن عبوة شد 100 عود","en":"Magic Care Ear Sticks, Pack of 100 sticks","price":1.43,"barcode":"6943482300210","pack":"144","xref":367,"id":"P284","img":""},{"page":13,"cat":"","ar":"ماجيك كير مناديل مبللة لألطفال ربطة 10 باكت","en":"Magic Care Wet Wipes for Kids, Pack of 10","price":7.49,"barcode":"6973364182566","pack":"24","xref":null,"id":"P285","img":""},{"page":13,"cat":"","ar":"ماجيك كير مناديل مبللة ربط شد 3 حبة 360 منديل","en":"Magic Care wet wipes, pull-tight pack, 3 pieces, 360 wipes","price":15.68,"barcode":"6970431491088","pack":"8","xref":null,"id":"P286","img":""},{"page":13,"cat":"","ar":"ماجيك كير فرش اسنان لالطفال كارت 2 حبة + 2 لعبة","en":"Magic Care Kids Toothbrush 2-Pack + 2 Toys","price":5.99,"barcode":"6927236620052","pack":"12","xref":368,"id":"P287","img":""},{"page":13,"cat":"","ar":"ماجيك كير فرش اسنان للكبار كارت 3 حبة( وسط+ناعم)","en":"Magic Care Adult Toothbrush, Pack of 3 (Medium + Soft )","price":5.99,"barcode":"6927236633342","pack":"12","xref":369,"id":"P288","img":""},{"page":13,"cat":"","ar":"ماجيك كير خيط تنظيف االسنان 3","en":"* 1Magic Care 3-in-1 Dental Floss","price":2.49,"barcode":"6976156610049","pack":"360","xref":370,"id":"P289","img":""},{"page":13,"cat":"","ar":"ماجيك كير قناع ترطيب اليدين باالفوكادو","en":"Magic Care Avocado Hand Moisturizing Mask","price":6.06,"barcode":"6943909613107","pack":"48","xref":371,"id":"P290","img":""},{"page":13,"cat":"","ar":"ماجيك كير قناع ترطيب اليدين بالورد","en":"Magic Care Rose Hand Moisturizing Mask","price":6.06,"barcode":"6943909613114","pack":"48","xref":null,"id":"P291","img":""},{"page":13,"cat":"","ar":"ماجيك كير قناع ترطيب للوجة بالرمان 1 حبة","en":"Magic Care Pomegranate Face Moisturizing Mask 1 piece","price":2.85,"barcode":"6943909613077","pack":"24","xref":null,"id":"P292","img":""},{"page":13,"cat":"","ar":"ماجيك كير قناع ترطيب للوجة بالفحم 1 حبة","en":"Magic Care Charcoal Face Moisturizing Mask 1 piece","price":2.85,"barcode":"6943909613084","pack":"24","xref":null,"id":"P293","img":""},{"page":13,"cat":"","ar":"ماجيك كير قناع ترطيب للوجة بالكلوجين 1 حبة","en":"Magic Care Collagen Face Moisturizing Mask 1 piece","price":2.85,"barcode":"6943909613091","pack":"24","xref":null,"id":"P294","img":""},{"page":13,"cat":"","ar":"ماجيك كير شفرات حالقة للرجال كارت شد 6 حبة","en":"Magic Care Men's Shaving Blades, Pack of 6","price":6.06,"barcode":"6937779600060","pack":"96","xref":372,"id":"P295","img":""},{"page":13,"cat":"","ar":"ماجيك كير قطن مكياج شد 80 حبة","en":"Magic Care Makeup Cotton Pads Tight 80 Pieces","price":3.14,"barcode":"6939153802428","pack":"96","xref":373,"id":"P296","img":""},{"page":13,"cat":"","ar":"افر بالفواكة ربطة  ماجيك كير منديل مزيل طالء االظ","en":"Magic Care Fruit Nail Polish Remover Wipes, Pack of 4","price":1.43,"barcode":"8745150022312","pack":"24","xref":374,"id":"P297","img":""},{"page":13,"cat":"Cupping/Hydrotherapy packs","ar":"حجامة 21 كاس مع يد عريض","en":"Cupping 12 cups with a wide hand","price":14.5,"barcode":"","pack":"30","xref":375,"id":"P298","img":""},{"page":13,"cat":"Cupping/Hydrotherapy packs","ar":"حجامة 21 كاس مع يد عريض بدون فوم 21","en":"cup hijama with a wide handle, without foam","price":14.5,"barcode":"6941755280047","pack":"30","xref":375,"id":"P299","img":""},{"page":13,"cat":"Cupping/Hydrotherapy packs","ar":"كمادات مياه حارة بغطاء فرو كمند","en":"Hot water compress with a furry cover","price":12.0,"barcode":"6975486453784","pack":"25","xref":376,"id":"P300","img":""},{"page":13,"cat":"Cupping/Hydrotherapy packs","ar":"كمادات مياه حارة بدون غطاء كمند","en":"Hot water compresses without a Kemand cover","price":7.5,"barcode":"6975486453791","pack":"25","xref":376,"id":"P301","img":""},{"page":13,"cat":"SAerochamber","ar":"ايروشامبر مقاس","en":"SAerochamber size S","price":22.8,"barcode":"8698703601307","pack":"80","xref":377,"id":"P302","img":""},{"page":13,"cat":"Medical categories","ar":"قطن رول مرصي 1000 جرام","en":"EGYPTION COTTON ROLL 1000 G","price":14.0,"barcode":"","pack":"1","xref":null,"id":"P303","img":""},{"page":13,"cat":"Medical categories","ar":"قطن رول مرصي 500 جرام","en":"EGYPTION COTTON ROLL 500 G","price":7.5,"barcode":"","pack":"2","xref":null,"id":"P304","img":""},{"page":13,"cat":"Medical categories","ar":"جرام ورق قطن رول مرصي 500 ي","en":"EGYPTION COTTON ROLL 500 GPAPER","price":10.0,"barcode":"","pack":"","xref":null,"id":"P305","img":""},{"page":14,"cat":"","ar":"قطن رول مرصي 100 جرام","en":"EGYPTION COTTON ROLL 100 G","price":1.4,"barcode":"","pack":"5","xref":null,"id":"P306","img":""},{"page":14,"cat":"","ar":"قطن رول مرصي 50 جرام","en":"EGYPTION COTTON ROLL 50 G","price":0.7,"barcode":"","pack":"6","xref":null,"id":"P307","img":""},{"page":14,"cat":"","ar":"شاش رول مرصي 5 سم","en":"EGYPTION GOUZE ROLL 5 CM","price":3.5,"barcode":"","pack":"7","xref":null,"id":"P308","img":""},{"page":14,"cat":"","ar":"شاش رول مرصي 7.5 سم","en":"EGYPTION GOUZE ROLL 7.5 CM","price":3.5,"barcode":"","pack":"8","xref":null,"id":"P309","img":""},{"page":14,"cat":"","ar":"شاش رول مرصي 10 سم","en":"EGYPTION GOUZE ROLL 10 CM","price":7.0,"barcode":"","pack":"9","xref":null,"id":"P310","img":""},{"page":14,"cat":"","ar":"شاش رول مرصي 15 سم","en":"EGYPTION GOUZE ROLL 15 CM","price":9.0,"barcode":"","pack":"10","xref":null,"id":"P311","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 1 سم","en":"CTN/32BOX , BOX/100P Dis Syringe With Needle - Luer SLIP Size 1 ML","price":16.0,"barcode":"","pack":"11","xref":null,"id":"P312","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 3 سم","en":"CTN/30BOX , BOX/100P Dis Syringe With Needle - Luer Lock Size 3 ML","price":16.0,"barcode":"","pack":"12","xref":null,"id":"P313","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 5 سم","en":"CTN/24BOX , BOX/100P Dis Syringe With Needle - Luer Lock Size 5 ML","price":16.0,"barcode":"","pack":"13","xref":null,"id":"P314","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 10 سم","en":"CTN/16BOX , BOX/100P Dis Syringe With Needle - Luer Lock Size 10 ML","price":23.0,"barcode":"","pack":"14","xref":null,"id":"P315","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 20 سم","en":"CTN/16BOX , BOX/100P Dis Syringe With Needle - Luer Lock Size 20 ML","price":19.0,"barcode":"","pack":"15","xref":null,"id":"P316","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 50 سم","en":"CTN/16BOX , BOX/100P Dis Syringe With Needle - Luer Lock Size 50 ML","price":23.0,"barcode":"","pack":"16","xref":null,"id":"P317","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 1 سم 21","en":"8/5Dis Syringe With Needle - Luer Lock Size 1 ML 21*8/5 CTN/32BOX , BOX/100P *","price":16.0,"barcode":"","pack":"17","xref":null,"id":"P318","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 3 سم 20","en":"CTN/30BOX , BOX/100P .* 5Dis Syringe With Needle - Luer Lock Size 3 ML 20*5","price":16.0,"barcode":"","pack":"18","xref":null,"id":"P319","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 5 سم 19","en":"CTN/24BOX , BOX/100P .* 5Dis Syringe With Needle - Luer Lock Size 5 ML 19*5","price":16.0,"barcode":"","pack":"19","xref":null,"id":"P320","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 10 سم 19","en":"CTN/16BOX , BOX/100P * 1Dis Syringe With Needle - Luer Lock Size 10 ML 19*1","price":23.0,"barcode":"","pack":"20","xref":null,"id":"P321","img":""},{"page":14,"cat":"","ar":"رسنجات مع نيدل لور لوك مقاس 20 سم 18","en":"CTN/16BOX , BOX/100P * 1Dis Syringe With Needle - Luer Lock Size 20 ML 18*1","price":19.0,"barcode":"","pack":"21","xref":null,"id":"P322","img":""},{"page":14,"cat":"","ar":"جهاز إعطاء محاليل","en":"Dis IV Infution Set","price":0.6,"barcode":"","pack":"26","xref":null,"id":"P323","img":""},{"page":14,"cat":"","ar":"كفوف فينيل بدون بودر مقاس(","en":"CTN/10BOX , BOX/100P S) Vinyl Examination Gloves Powder Free Size(S)","price":8.0,"barcode":"","pack":"27","xref":null,"id":"P324","img":""},{"page":14,"cat":"","ar":"كفوف فينيل بدون بودر مقاس(","en":"CTN/10BOX , BOX/100P M) Vinyl Examination Gloves Powder Free Size(M)","price":8.0,"barcode":"","pack":"28","xref":null,"id":"P325","img":""},{"page":14,"cat":"","ar":"كفوف فينيل بدون بودر مقاس(","en":"CTN/10BOX , BOX/100P L) Vinyl Examination Gloves Powder Free Size(L)","price":8.0,"barcode":"","pack":"29","xref":null,"id":"P326","img":""},{"page":14,"cat":"","ar":"كفوف فينيل بدون بودر مقاس(","en":"CTN/10BOX , BOX/100P XL) Vinyl Examination Gloves Powder Free Size(XL)","price":8.0,"barcode":"","pack":"30","xref":null,"id":"P327","img":""},{"page":14,"cat":"","ar":"كمامة وجه طب ي استيك 3 طبقات أسود","en":"Medical Face Mask Ear Loop 3 Ply,Black","price":4.5,"barcode":"","pack":"33","xref":null,"id":"P328","img":""},{"page":14,"cat":"","ar":"طبقات ازرق كمامة وجه طب ي استيك 3","en":"Medical Face Mask Ear Loop 3 Ply,Blue","price":4.0,"barcode":"","pack":"34","xref":null,"id":"P329","img":""},{"page":14,"cat":"","ar":"كمامة وجه طب ي استيك 3 طبقات ازرق أطفال","en":"Medical Face Mask Ear Loop 3 Ply,Blue CHILDERN","price":4.0,"barcode":"","pack":"35","xref":null,"id":"P330","img":""},{"page":14,"cat":"","ar":"سم 8 طبقة شاش قطع غير معقم مقاس 5","en":"* 5 Gauze Swab 5*5cm Non-Sterile, 8Ply","price":2.0,"barcode":"","pack":"41","xref":null,"id":"P331","img":""},{"page":14,"cat":"","ar":"سم 8 طبقة شاش قطع غير معقم مقاس 7.50","en":"* 7.50 Gauze Swab 7.50*7.50cm Non-Sterile, 8Ply","price":3.5,"barcode":"","pack":"42","xref":null,"id":"P332","img":""},{"page":15,"cat":"","ar":"رباط ضاغط مطاط ببى 5 سم","en":"ELASTIC Bandage 5cm*4m","price":10.5,"barcode":"","pack":"45","xref":null,"id":"P333","img":""},{"page":15,"cat":"","ar":"رباط ضاغط مطاط ببى مقاس 7.5 سم","en":"ELASTIC Bandage 7.5cm*4.5cm","price":15.0,"barcode":"","pack":"46","xref":null,"id":"P334","img":""},{"page":15,"cat":"","ar":"رباط ضاغط مطاط ببى مقاس 10 سم","en":"ELASTIC Bandage 10cm*4.5m","price":18.0,"barcode":"","pack":"47","xref":null,"id":"P335","img":""},{"page":15,"cat":"","ar":"رباط ضاغط مطاط ببى مقاس 15 سم","en":"ELASTIC Bandage 15cm*4.5m","price":25.0,"barcode":"","pack":"48","xref":null,"id":"P336","img":""},{"page":15,"cat":"","ar":"رباط ضاغط كرب مقاس 5 سم","en":"Elastic Bandage Crepe Size 5CM","price":8.0,"barcode":"","pack":"49","xref":null,"id":"P337","img":""},{"page":15,"cat":"","ar":"رباط ضاغط كرب مقاس 7.5 سم","en":"Elastic Bandage Crepe Size 7.5CM","price":9.0,"barcode":"","pack":"50","xref":null,"id":"P338","img":""},{"page":15,"cat":"","ar":"رباط ضاغط كرب مقاس 10 سم","en":"Elastic Bandage Crepe Size 10CM","price":10.0,"barcode":"","pack":"51","xref":null,"id":"P339","img":""},{"page":15,"cat":"","ar":"رباط ضاغط كرب مقاس 15 سم","en":"Elastic Bandage Crepe Size 15CM","price":14.0,"barcode":"","pack":"52","xref":null,"id":"P340","img":""},{"page":15,"cat":"","ar":"مسحة كحولية 100","en":"ALCOHL PRE PAD 100/PCS","price":2.0,"barcode":"","pack":"53","xref":null,"id":"P341","img":""},{"page":15,"cat":"","ar":"مسحة كحولية 200","en":"ALCOHL PRE PAD 200/PCS","price":4.5,"barcode":"","pack":"54","xref":null,"id":"P342","img":""},{"page":15,"cat":"","ar":"نيبولير ى ر ماسك صيبى ي مقاس","en":"LNebulizer Mask Size Large","price":2.5,"barcode":"","pack":"55","xref":null,"id":"P343","img":""},{"page":15,"cat":"","ar":"نيبولير ى ر ماسك صيبى ي مقاس","en":"MNebulizer Mask Size Meduim","price":2.5,"barcode":"","pack":"56","xref":null,"id":"P344","img":""},{"page":15,"cat":"","ar":"نيبولير ى ر ماسك صيبى ي مقاس","en":"SNebulizer Mask Size Small","price":2.5,"barcode":"","pack":"57","xref":null,"id":"P345","img":""},{"page":15,"cat":"","ar":"","en":"CTN/50BOXخافض لسان معقمSterile tounge depressor","price":7.5,"barcode":"","pack":"78","xref":null,"id":"P346","img":""},{"page":15,"cat":"","ar":"حجامة 6 كاس مع فوم","en":"HEJAMAH 6 CUP WITH FOAM","price":7.5,"barcode":"","pack":"83","xref":null,"id":"P347","img":""},{"page":15,"cat":"","ar":"حجامة 6 كاس بدون فوم","en":"HEJAMAH 6 CUP WITHOUT FOAM","price":7.5,"barcode":"","pack":"84","xref":null,"id":"P348","img":""},{"page":15,"cat":"","ar":"بخاخ اوبسيت 240 مل","en":"OPSITE SPRAY 240 ML","price":85.0,"barcode":"","pack":"89","xref":null,"id":"P349","img":""},{"page":15,"cat":"","ar":"فارما بور 6","en":"* 7PHARMAPORE6*7","price":45.0,"barcode":"","pack":"90","xref":null,"id":"P350","img":""},{"page":15,"cat":"","ar":"فارما بور 6","en":"* 8PHARMAPORE6*8","price":75.0,"barcode":"","pack":"91","xref":null,"id":"P351","img":""},{"page":15,"cat":"","ar":"فارما بور 5","en":"* 7PHARMAPORE5*7","price":75.0,"barcode":"","pack":"92","xref":null,"id":"P352","img":""},{"page":15,"cat":"","ar":"فارما بور 8","en":"* 10PHARMAPORE8*10","price":65.0,"barcode":"","pack":"93","xref":null,"id":"P353","img":""},{"page":15,"cat":"","ar":"فارما بور 10","en":"* 10PHARMAPORE10*10","price":65.0,"barcode":"","pack":"94","xref":null,"id":"P354","img":""},{"page":15,"cat":"","ar":"أكياس جمع بول كبار 2000 مل","en":"URINARY DRAINAGE BAGS 2000 ML","price":1.5,"barcode":"","pack":"95","xref":null,"id":"P355","img":""},{"page":15,"cat":"","ar":"","en":"CTNأكياس جمع بول صغار1000ملURINARY DRAINAGE BAGS 1000 ML","price":1.5,"barcode":"","pack":"96","xref":null,"id":"P356","img":""},{"page":15,"cat":"","ar":"","en":"CTN/10BOXالتكس مالير ىي مقاس صغير جداLATEX X SMALL","price":16.5,"barcode":"","pack":"99","xref":null,"id":"P357","img":""},{"page":15,"cat":"","ar":"","en":"CTN/10BOXالتكس مالير ىي مقاس صغيرLATEX SMALL","price":16.5,"barcode":"","pack":"100","xref":null,"id":"P358","img":""},{"page":15,"cat":"","ar":"","en":"CTN/10BOXالتكس مالير ىي مقاس وسطLATEX MEDIUM","price":16.5,"barcode":"","pack":"101","xref":null,"id":"P359","img":""},{"page":16,"cat":"","ar":"التكس مالير ىي مقاس كبير","en":"LATEX LARGE","price":16.5,"barcode":"","pack":"102","xref":null,"id":"P360","img":""},{"page":16,"cat":"","ar":"","en":"CTN/10BOXالتكس مالير ىي مقاس كبير جداLATEX X LARGE","price":16.5,"barcode":"","pack":"103","xref":null,"id":"P361","img":""},{"page":16,"cat":"","ar":"","en":"CTN/100BOXالصق جروح رسر يطBAND AID STREP","price":4.0,"barcode":"","pack":"106","xref":null,"id":"P362","img":""},{"page":16,"cat":"","ar":"","en":"CTN/100BOXالصق جروح مدورBAND AID SPOT","price":3.0,"barcode":"","pack":"107","xref":null,"id":"P363","img":""},{"page":16,"cat":"","ar":"","en":"CTN/100BOXالصق جروح مقاسات متنوعةBAND AID MIXED","price":4.0,"barcode":"","pack":"108","xref":null,"id":"P364","img":""},{"page":16,"cat":"","ar":"الصق طب ي حرير 2.5","en":"* 5MEDICAL SILK TABE 2.5*5","price":2.5,"barcode":"","pack":"112","xref":null,"id":"P365","img":""},{"page":16,"cat":"","ar":"الصق طب ي حرير 5","en":"* 5MEDICAL SILK TABE 5*5","price":3.5,"barcode":"","pack":"113","xref":null,"id":"P366","img":""},{"page":16,"cat":"","ar":"الصق طب ي حرير 7","en":"* 7MEDICAL SILK TABE 7*7","price":5.0,"barcode":"","pack":"114","xref":null,"id":"P367","img":""},{"page":16,"cat":"","ar":"الصق طب ي حرير 10","en":"* 10MEDICAL SILK TABE 10*10","price":6.0,"barcode":"","pack":"115","xref":null,"id":"P368","img":""},{"page":16,"cat":"","ar":"","en":"CTN/100منظار مهبلي مقاس صغيرVAGINAL SIZE S","price":1.5,"barcode":"","pack":"116","xref":null,"id":"P369","img":""},{"page":16,"cat":"","ar":"","en":"CTN/100منظار مهبلي مقاس وسطVAGINAL SIZE 8","price":1.5,"barcode":"","pack":"117","xref":null,"id":"P370","img":""},{"page":16,"cat":"","ar":"","en":"CTN/100منظار مهبلي مقاس كبيرVAGINAL SIZE L","price":1.5,"barcode":"","pack":"118","xref":null,"id":"P371","img":""},{"page":16,"cat":"","ar":"قطن كور","en":"COTTON BALLS","price":3.0,"barcode":"","pack":"120","xref":null,"id":"P372","img":""},{"page":16,"cat":"","ar":"هاي ميد بالسي 40 قطع+ 512 ه نرومال","en":"D503:D Hi Med Blaster 40 normal pieces","price":3.25,"barcode":"","pack":"120","xref":null,"id":"P373","img":""},{"page":16,"cat":"","ar":"","en":"HI. MED. PLAS. 100 PCS NORMALهاي ميد بالست100 قطعه نرومال","price":5.5,"barcode":"","pack":"120","xref":null,"id":"P374","img":""},{"page":16,"cat":"","ar":"هاي ميد بالسي 100 قطعه","en":"HI. MED. PLAS. 100 ASS","price":7.0,"barcode":"","pack":"120","xref":null,"id":"P375","img":""},{"page":16,"cat":"","ar":"","en":"HI. MED. PLAS. 30 ASS","price":3.0,"barcode":"","pack":"120","xref":null,"id":"P376","img":""},{"page":16,"cat":"","ar":"","en":"HI. MED. PLAS. 30 ASS","price":3.0,"barcode":"","pack":"120","xref":null,"id":"P377","img":""}]</script>
+<script>
+(function(){
+  var S={code:'',orders:[],products:[],cfg:{currency:'ر.س',company:'بيت المستلزمات الطبية'},edit:null};
+  var STATUSES=['جديد','قيد التنفيذ','تم التسليم','ملغي'];
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function money(n){return (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(S.cfg.currency||'ر.س')}
+  function dt(iso){ if(!iso) return ''; var d=new Date(iso); if(isNaN(d)) return iso;
+    var p=function(x){return (x<10?'0':'')+x};
+    return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' - '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function dOnly(iso){ if(!iso) return ''; var d=new Date(iso); var p=function(x){return (x<10?'0':'')+x};
+    return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear(); }
+  function api(action,payload){
+    var body=JSON.stringify(Object.assign({action:action,code:S.code},payload||{}));
+    return fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body,redirect:'follow'})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json() });
+  }
+
+  window.login=function(){
+    var c=$('code').value.trim(); if(!c) return;
+    $('gateErr').classList.add('hidden');
+    api('ping').then(function(res){
+      if(!res.ok) throw new Error('bad');
+      S.code=c; try{localStorage.setItem('hmsp_code',c)}catch(e){}
+      $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); refresh();
+    }).catch(function(){ var e=$('gateErr'); e.textContent='الكود غير صحيح'; e.classList.remove('hidden') });
+  };
+  window.logout=function(){
+    try{localStorage.removeItem('hmsp_code')}catch(e){}
+    S.code=''; $('app').classList.add('hidden'); $('gate').classList.remove('hidden'); $('code').value='';
+  };
+  window.showTab=function(t){
+    $('ordersView').classList.toggle('hidden',t!=='orders');
+    $('productsView').classList.toggle('hidden',t!=='products');
+    $('tabOrders').classList.toggle('on',t==='orders');
+    $('tabProducts').classList.toggle('on',t==='products');
+    if(t==='products') renderProducts();
+  };
+  window.refresh=function(){
+    return api('orders').then(function(res){
+      if(!res.ok){ if(res.error==='code') return logout(); throw new Error('fail') }
+      S.orders=res.orders||[]; S.products=res.products||[]; if(res.cfg) S.cfg=res.cfg;
+      renderOrders(); renderProducts();
+    }).catch(function(){ $('ordersList').innerHTML='<div class="empty">تعذر التحميل. اضغط تحديث.</div>' });
+  };
+
+  function sClass(s){ return s==='جديد'?'new':s==='قيد التنفيذ'?'work':s==='تم التسليم'?'done':s==='ملغي'?'cancel':'' }
+  function renderOrders(){
+    var box=$('ordersList'); box.innerHTML='';
+    $('ordCount').textContent=S.orders.length+' طلب';
+    if(!S.orders.length){ box.innerHTML='<div class="empty">لا توجد طلبات بعد.<br>أرسل رابط الكتالوج للعملاء وستظهر طلباتهم هنا.</div>'; return }
+    S.orders.forEach(function(o){
+      var c=document.createElement('div'); c.className='card';
+      var n=(o.items||[]).length;
+      c.innerHTML='<div class="ord-head"><div><div class="ord-id">'+esc(o.id)+' <span class="badge '+sClass(o.status)+'">'+esc(o.status)+'</span></div>'+
+        '<div class="ord-when">'+esc(dt(o.ts))+'</div></div><div class="amount">'+money(o.total)+'</div></div>'+
+        '<div class="ord-name">'+esc(o.c)+'</div>'+
+        '<div class="ord-meta">'+esc(o.ph)+' · '+n+' صنف'+(o.rep?' · مندوب: '+esc(o.rep):'')+'</div>'+
+        '<div class="ord-sum">'+esc((o.items||[]).map(function(i){return i.n+' × '+i.q}).join('، '))+'</div>'+
+        '<div class="row" style="margin-top:10px;flex-wrap:wrap">'+
+          '<button class="btn small" data-a="open">فتح / تعديل</button>'+
+          '<button class="btn ghost small" data-a="quote">عرض سعر</button>'+
+          '<button class="btn ghost small" data-a="xls">Excel</button>'+
+        '</div>';
+      c.querySelector('[data-a=open]').onclick=function(){openOrder(o.id)};
+      c.querySelector('[data-a=quote]').onclick=function(){openQuote(o.id)};
+      c.querySelector('[data-a=xls]').onclick=function(){exportOne(o.id)};
+      box.appendChild(c);
+    });
+  }
+
+  function findOrder(id){ for(var i=0;i<S.orders.length;i++) if(S.orders[i].id===id) return S.orders[i]; return null }
+  function totalOf(items){ var t=0;(items||[]).forEach(function(i){t+=(Number(i.q)||0)*(Number(i.pr)||0)}); return Math.round(t*100)/100 }
+
+  window.openOrder=function(id){
+    var o=findOrder(id); if(!o) return;
+    S.edit=JSON.parse(JSON.stringify(o));
+    renderOrder(); $('orderModal').classList.add('open');
+  };
+  window.closeOrder=function(){ $('orderModal').classList.remove('open'); S.edit=null };
+
+  function renderOrder(){
+    var o=S.edit;
+    $('omTitle').textContent='الطلب '+o.id;
+    var opts=STATUSES.map(function(s){return '<option'+(s===o.status?' selected':'')+'>'+s+'</option>'}).join('');
+    var rows=(o.items||[]).map(function(it,i){
+      return '<tr><td>'+esc(it.n)+'</td>'+
+        '<td style="width:66px"><input type="number" step="1" value="'+(it.q||0)+'" data-f="q" data-i="'+i+'"></td>'+
+        '<td style="width:82px"><input type="number" step="0.01" value="'+(it.pr||0)+'" data-f="pr" data-i="'+i+'"></td>'+
+        '<td style="white-space:nowrap;font-weight:700">'+money((it.q||0)*(it.pr||0))+'</td>'+
+        '<td><button class="x" data-del="'+i+'">×</button></td></tr>';
+    }).join('');
+    $('omBody').innerHTML=
+      '<div class="grid2"><div><label>العميل</label><input id="omC" value="'+esc(o.c)+'"></div>'+
+      '<div><label>الهاتف</label><input id="omPh" value="'+esc(o.ph)+'"></div></div>'+
+      '<div class="grid2"><div><label>الحالة</label><select id="omStatus">'+opts+'</select></div>'+
+      '<div><label>اسم المندوب (على عرض السعر)</label><input id="omRep" value="'+esc(o.rep||'')+'"></div></div>'+
+      '<label>ملاحظات العميل</label><textarea id="omNotes">'+esc(o.notes||'')+'</textarea>'+
+      '<label style="margin-top:12px">الأصناف</label>'+
+      '<table class="items"><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="omItems">'+(rows||'<tr><td colspan="5" style="color:#6f7a78">لا توجد أصناف</td></tr>')+'</tbody></table>'+
+      '<div class="totals"><span>الإجمالي</span><span id="omTotal">'+money(totalOf(o.items))+'</span></div>'+
+      '<div class="row" style="flex-wrap:wrap;margin-top:6px">'+
+        '<button class="btn" id="omSave" style="flex:1">حفظ التعديلات</button>'+
+        '<button class="btn ghost" id="omQuote">عرض سعر</button>'+
+        '<button class="btn ghost" id="omXls">Excel</button></div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn danger small" id="omDel">حذف الطلب</button>'+
+      '<span class="sp"></span><span class="hint" id="omMsg"></span></div>';
+
+    $('omBody').querySelectorAll('input[data-f]').forEach(function(inp){
+      inp.onchange=function(){
+        var i=+inp.getAttribute('data-i'), f=inp.getAttribute('data-f');
+        o.items[i][f]=Number(inp.value)||0;
+        $('omTotal').textContent=money(totalOf(o.items));
+        inp.closest('tr').children[3].textContent=money((o.items[i].q||0)*(o.items[i].pr||0));
+      };
+    });
+    $('omBody').querySelectorAll('[data-del]').forEach(function(b){
+      b.onclick=function(){ o.items.splice(+b.getAttribute('data-del'),1); renderOrder() };
+    });
+    $('omSave').onclick=saveOrder;
+    $('omQuote').onclick=function(){ saveOrder().then(function(){ openQuote(o.id) }) };
+    $('omXls').onclick=function(){ exportOne(o.id) };
+    $('omDel').onclick=function(){
+      if(!confirm('حذف الطلب '+o.id+' نهائياً؟')) return;
+      api('deleteOrder',{id:o.id}).then(function(r){ if(!r.ok) throw 0; closeOrder(); refresh() })
+        .catch(function(){ alert('تعذر الحذف') });
+    };
+  }
+
+  function saveOrder(){
+    var o=S.edit; if(!o) return Promise.resolve();
+    o.c=$('omC').value.trim(); o.ph=$('omPh').value.trim(); o.status=$('omStatus').value;
+    o.rep=$('omRep').value.trim(); o.notes=$('omNotes').value;
+    o.items=(o.items||[]).filter(function(i){return (Number(i.q)||0)>0});
+    $('omMsg').textContent='جاري الحفظ…';
+    return api('updateOrder',{order:o}).then(function(r){
+      if(!r.ok) throw 0;
+      $('omMsg').textContent='تم الحفظ ✓'; return refresh();
+    }).catch(function(){ $('omMsg').textContent='تعذر الحفظ، حاول مرة أخرى' });
+  }
+
+  /* ---------- quote ---------- */
+  window.openQuote=function(id){
+    var o=findOrder(id)||S.edit; if(!o) return;
+    if(!(o.items||[]).length){ alert('لا توجد أصناف في الطلب'); return }
+    var logo=''; try{logo=localStorage.getItem('hmsp_logo')||''}catch(e){}
+    var rows=o.items.map(function(it,i){
+      return '<tr><td>'+(i+1)+'</td><td>'+esc(it.n)+'</td><td>'+esc(it.u||'')+'</td><td>'+it.q+'</td><td>'+money(it.pr)+'</td><td>'+money(it.q*it.pr)+'</td></tr>';
+    }).join('');
+    $('quotePage').innerHTML=
+      '<div class="q-top"><div class="q-logo">'+(logo?'<img src="'+logo+'">':'شعار الشركة')+'</div>'+
+      '<div class="q-co"><h1>'+esc(S.cfg.company||'بيت المستلزمات الطبية')+'</h1><p>المستلزمات الطبية — المملكة العربية السعودية</p></div>'+
+      '<div style="text-align:left;font-size:12.5px"><b>عرض سعر</b><br>رقم: '+esc(o.quoteNo||('QT-'+o.id.replace('ORD-','')))+'<br>التاريخ: '+dOnly(o.ts)+'</div></div>'+
+      '<div class="q-title">عرض سعر</div>'+
+      '<div class="q-meta"><div><b>السادة:</b> '+esc(o.c)+'</div><div><b>الهاتف:</b> '+esc(o.ph)+'</div>'+
+      '<div><b>رقم الطلب:</b> '+esc(o.id)+'</div><div class="q-rep"><b>المندوب:</b><input id="qRep" value="'+esc(o.rep||'')+'" placeholder="اسم المندوب"></div></div>'+
+      '<table class="q"><thead><tr><th>م</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td colspan="5">الإجمالي</td><td>'+money(o.total)+'</td></tr></tfoot></table>'+
+      (o.notes?'<div class="q-note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
+      '<div class="q-note">الأسعار بالريال السعودي. العرض ساري 15 يوماً من تاريخه.</div>'+
+      '<div class="q-sign"><div>توقيع المندوب</div><div>توقيع العميل</div></div>'+
+      '<div class="no-print"><button class="btn" onclick="window.print()">طباعة / PDF</button>'+
+      '<button class="btn ghost" onclick="closeQuote()">رجوع</button><span class="sp"></span>'+
+      '<button class="btn ghost" onclick="pickLogo()">تغيير الشعار</button></div>'+
+      '<input type="file" id="logoFile" accept="image/*" class="hidden">';
+    $('qRep').onchange=function(){
+      var v=$('qRep').value.trim(), ord=findOrder(o.id); if(!ord) return;
+      ord.rep=v; api('updateOrder',{order:ord}).then(refresh).catch(function(){});
+    };
+    $('logoFile').onchange=function(ev){
+      var f=ev.target.files&&ev.target.files[0]; if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(){ try{localStorage.setItem('hmsp_logo',fr.result)}catch(e){alert('الصورة كبيرة')} openQuote(o.id) };
+      fr.readAsDataURL(f);
+    };
+    document.body.classList.add('printing'); window.scrollTo(0,0);
+  };
+  window.pickLogo=function(){ $('logoFile').click() };
+  window.closeQuote=function(){ document.body.classList.remove('printing'); $('quotePage').innerHTML='' };
+
+  /* ---------- excel ---------- */
+  function saveBlob(bytes,name){
+    var blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove()},1200);
+  }
+  window.exportAll=function(){
+    if(!S.orders.length){ alert('لا توجد طلبات'); return }
+    var H=function(v){return {v:v,s:1}}, N=function(v){return {v:Number(v)||0,s:2,t:'n'}}, B=function(v){return {v:v,s:3}};
+    var head=['رقم الطلب','التاريخ','العميل','الهاتف','عدد الأصناف','الإجمالي (ر.س)','الحالة','المندوب','ملاحظات'].map(H);
+    var rows=[head];
+    S.orders.slice().reverse().forEach(function(o){
+      rows.push([o.id,dt(o.ts),o.c,o.ph,(o.items||[]).length,N(o.total),o.status,o.rep||'',o.notes||'']);
+    });
+    var head2=['رقم الطلب','التاريخ','العميل','الصنف','الكمية','سعر الوحدة','الإجمالي'].map(H);
+    var rows2=[head2];
+    S.orders.slice().reverse().forEach(function(o){
+      (o.items||[]).forEach(function(it){
+        rows2.push([o.id,dt(o.ts),o.c,it.n,N(it.q),N(it.pr),N((it.q||0)*(it.pr||0))]);
+      });
+    });
+    var bytes=XLSXLite.buildXlsx([
+      {name:'الطلبات',widths:[12,18,22,16,10,14,12,16,28],rows:rows},
+      {name:'الأصناف',widths:[12,18,22,34,9,12,12],rows:rows2}
+    ]);
+    var d=new Date(), st=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    saveBlob(bytes,'orders-'+st+'.xlsx');
+  };
+  window.exportOne=function(id){
+    var o=findOrder(id)||S.edit; if(!o) return;
+    var H=function(v){return {v:v,s:1}}, N=function(v){return {v:Number(v)||0,s:2,t:'n'}}, B=function(v){return {v:v,s:3}};
+    var rows=[[B(S.cfg.company||'بيت المستلزمات الطبية')],[],['رقم الطلب',o.id,'','التاريخ',dt(o.ts)],
+      ['العميل',o.c,'','الهاتف',o.ph],['المندوب',o.rep||'','','الحالة',o.status],[],
+      ['م','الصنف','الكمية','سعر الوحدة','الإجمالي'].map(H)];
+    (o.items||[]).forEach(function(it,i){ rows.push([i+1,it.n,N(it.q),N(it.pr),N((it.q||0)*(it.pr||0))]) });
+    rows.push([]); rows.push(['','','','الإجمالي',N(o.total)]);
+    if(o.notes){ rows.push([]); rows.push(['ملاحظات',o.notes]) }
+    var bytes=XLSXLite.buildXlsx([{name:'الطلب',widths:[6,40,10,13,14],rows:rows}]);
+    saveBlob(bytes,'order-'+o.id+'.xlsx');
+  };
+
+  /* ---------- products ---------- */
+  window.renderProducts=function(){
+    var box=$('prodList'); if(!box) return;
+    var q=($('pSearch').value||'').trim().toLowerCase();
+    var list=S.products.filter(function(p){
+      if(!q) return true;
+      return (p.ar||'').toLowerCase().indexOf(q)>=0||(p.en||'').toLowerCase().indexOf(q)>=0||(p.cat||'').toLowerCase().indexOf(q)>=0||(p.barcode||'').indexOf(q)>=0;
+    });
+    $('prodCount').textContent=S.products.length+' منتج';
+    if(!list.length){ box.innerHTML='<div class="card"><div class="empty">لا توجد منتجات. اضغط "استيراد كتالوج المنتجات".</div></div>'; return }
+    var card=document.createElement('div'); card.className='card';
+    card.innerHTML=list.slice(0,400).map(function(p){
+      return '<div class="prod" data-id="'+esc(p.id)+'">'+
+        (p.img?'<img src="'+esc(p.img)+'">':'<div style="width:40px"></div>')+
+        '<div class="nm">'+esc(p.ar||p.en)+'<small>'+esc(p.en||'')+' · '+esc(p.cat||'')+'</small></div>'+
+        '<input type="number" step="0.01" value="'+(p.price||0)+'" data-f="price">'+
+        '<button class="x" data-del="1">×</button></div>';
+    }).join('');
+    box.innerHTML=''; box.appendChild(card);
+    card.querySelectorAll('.prod').forEach(function(row){
+      var id=row.dataset.id, p=S.products.filter(function(x){return x.id===id})[0];
+      var inp=row.querySelector('input');
+      inp.onchange=function(){
+        var upd=JSON.parse(JSON.stringify(p)); upd.price=Number(inp.value)||0;
+        api('saveProduct',{product:upd}).then(function(r){ if(!r.ok) throw 0; p.price=upd.price })
+          .catch(function(){ alert('تعذر الحفظ'); refresh() });
+      };
+      row.querySelector('[data-del]').onclick=function(){
+        if(!confirm('حذف "'+(p.ar||p.en)+'" من الكتالوج؟')) return;
+        api('deleteProduct',{id:p.id}).then(function(r){ if(!r.ok) throw 0; refresh() }).catch(function(){alert('تعذر الحذف')});
+      };
+    });
+  };
+
+  window.addProduct=function(){
+    var name=$('npAr').value.trim()||$('npEn').value.trim();
+    var err=$('npErr'); err.classList.add('hidden');
+    if(!name){ err.textContent='اكتب اسم المنتج'; err.classList.remove('hidden'); return }
+    api('saveProduct',{product:{ar:$('npAr').value.trim(),en:$('npEn').value.trim(),cat:$('npCat').value.trim(),
+      price:Number($('npPrice').value)||0,unit:$('npUnit').value.trim(),pack:$('npPack').value.trim()}})
+      .then(function(r){ if(!r.ok) throw 0; ['npAr','npEn','npCat','npPrice','npUnit','npPack'].forEach(function(k){$(k).value=''}); refresh() })
+      .catch(function(){ err.textContent='تعذرت الإضافة'; err.classList.remove('hidden') });
+  };
+
+  window.importCatalog=function(){
+    if(!confirm('سيتم إضافة منتجات الكتالوج (أو تحديث الموجود منها). متابعة؟')) return;
+    Promise.resolve(window.CATALOG||[]).then(function(list){
+      return api('bulkProducts',{products:list});
+    }).then(function(r){
+      if(!r||!r.ok) throw 0;
+      alert('تم: '+r.added+' منتج جديد، '+r.updated+' محدّث');
+      refresh();
+    }).catch(function(){ alert('تعذر الاستيراد') });
+  };
+
+  /* ---------- boot ---------- */
+  var saved=''; try{saved=localStorage.getItem('hmsp_code')||''}catch(e){}
+  if(saved){ $('code').value=saved; S.code=saved;
+    api('ping').then(function(r){ if(!r.ok) throw 0; $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); refresh() })
+      .catch(function(){ S.code=''; try{localStorage.removeItem('hmsp_code')}catch(e){} });
+  }
+  $('code').addEventListener('keydown',function(e){ if(e.key==='Enter') login() });
+})();
+</script>
+</body>
+</html>
