@@ -141,8 +141,7 @@
   .thumb .ph{font-size:10px;color:#b3ab98;text-align:center;padding:6px}
   .card .nm{font-size:12px;font-weight:600;line-height:1.4;color:var(--ink);margin:0 0 2px;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:33px}
-  .card .en{font-size:9.5px;color:#9a9384;line-height:1.3;margin:0 0 6px;
-    display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .card .en{font-size:9.5px;color:#9a9384;line-height:1.3;margin:0 0 6px;height:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .card .foot{display:flex;align-items:center;gap:6px;margin-top:auto}
   .price{font-weight:800;font-size:14px;color:var(--teal);white-space:nowrap}
   .price small{font-size:9.5px;font-weight:500;color:#8b8button}
@@ -433,6 +432,7 @@
     S.idx=nxt; paintNav();
   }
 
+  window.setQty=setQty;
   window.go=go;
   window.jump=function(i){ if(i<0) return; var d=i-S.idx; var step=d>0?1:-1; (function walk(){ if(S.idx===i) return; go(step); setTimeout(walk, 90) })(); };
 
