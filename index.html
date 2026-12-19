@@ -34,6 +34,7 @@
     flex:0 0 auto;z-index:5;
   }
   .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  body.on-cover .brand .seal{display:none}
   .brand .seal{
     width:34px;height:34px;border-radius:10px;flex:0 0 auto;
     border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;
@@ -466,6 +467,7 @@
     void el.offsetWidth;
     requestAnimationFrame(function(){ el.dataset.state='in'; });
     S.idx=nxt; paintNav();
+    document.body.classList.toggle('on-cover', S.pages[S.idx] && S.pages[S.idx].type==='cover');
   }
 
   window.setQty=function(id,v){ var n=parseInt(v,10); if(isNaN(n)||n<0) n=0; setQty(id,n) };
@@ -580,6 +582,7 @@
     var el=renderPage(0);
     stage.appendChild(el);
     S.idx=0; paintNav(); updateCartUI();
+    document.body.classList.toggle('on-cover', true);
     enableSwipe(stage);
   }
 

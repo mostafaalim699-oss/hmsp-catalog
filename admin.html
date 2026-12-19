@@ -75,10 +75,11 @@
   body.printing #quotePage{display:block}
   .q-top{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid var(--teal);padding-bottom:14px;align-items:flex-start}
   .q-logo{background:#fff}
-  .q-logo{width:110px;height:74px;border:1.5px dashed #b9c7d1;border-radius:8px;display:grid;place-items:center;color:#93a4b0;font-size:11.5px;overflow:hidden;text-align:center}
+  .q-logo{width:120px;height:76px;display:grid;place-items:center;overflow:hidden;text-align:center}
   .q-logo{position:relative}
-  .q-logo img{max-width:100%;max-height:100%;object-fit:contain}
-  .q-logo span{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px}
+  .q-logo img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+  .q-logo span{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;color:#93a4b0;
+    border:1.5px dashed #b9c7d1;border-radius:8px}
   .q-co h1{margin:0;font-size:20px;color:var(--teal)}
   .q-co p{margin:3px 0 0;font-size:12px;color:#5a6b77}
   .q-title{margin:16px 0 10px;font-size:16px;font-weight:800;color:var(--teal)}
@@ -93,7 +94,12 @@
   .q-rep{display:flex;align-items:center;gap:6px}
   .q-rep input{border:0;border-bottom:1px dashed #93a4b0;border-radius:0;width:160px;padding:2px 5px}
   .no-print{display:flex;gap:8px;margin-top:16px}
-  @media print{@page{size:A4;margin:12mm}#quotePage{padding:0;max-width:none}.no-print{display:none!important}}
+  @media print{
+    @page{size:A4;margin:12mm}
+    #quotePage{padding:0;max-width:none}
+    .no-print,button,input[type=file],#toast{display:none!important}
+    .q-rep input{border:0!important;background:transparent!important;padding:0!important;width:auto!important;min-width:120px}
+  }
 </style>
 </head>
 <body>
