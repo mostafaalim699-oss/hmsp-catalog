@@ -10,9 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#0f2b2c; --ink-soft:#3d5c5e; --cream:#f7f3ea; --paper:#fffdf8;
-    --teal:#0b3b3c; --teal-2:#12595a; --gold:#c9a227; --gold-soft:#e8d9a6;
-    --line:#e3ddd0; --ok:#137a5a; --danger:#b4462f;
+    --ink:#0f1d33; --ink-soft:#44576e; --cream:#f3f6fb; --paper:#fdfeff;
+    --teal:#0b2a55; --teal-2:#14407a; --gold:#c9a227; --gold-soft:#e8d9a6;
+    --green:#2f9e58; --line:#dfe7f0; --ok:#1f8a4c; --danger:#b4462f;
     --shadow:0 18px 50px rgba(9,38,39,.18);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -20,9 +20,9 @@
   body{
     font-family:"Tajawal","Segoe UI",Tahoma,Arial,sans-serif;
     background:
-      radial-gradient(1200px 700px at 80% -10%, #17595a 0%, transparent 60%),
-      radial-gradient(900px 600px at -10% 110%, #123f40 0%, transparent 55%),
-      #0b2b2c;
+      radial-gradient(1200px 700px at 80% -10%, #1b4f8f 0%, transparent 62%),
+      radial-gradient(900px 600px at -10% 110%, #12452f 0%, transparent 58%),
+      #07172c;
     color:var(--ink); overflow:hidden;
   }
   button{font-family:inherit}
@@ -35,10 +35,11 @@
   }
   .brand{display:flex;align-items:center;gap:9px;min-width:0}
   .brand .seal{
-    width:34px;height:34px;border-radius:50%;flex:0 0 auto;
-    border:1px solid rgba(233,216,166,.55);display:grid;place-items:center;
-    color:var(--gold-soft);font-size:15px;background:rgba(255,255,255,.05)
+    width:34px;height:34px;border-radius:10px;flex:0 0 auto;
+    border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;
+    background:#fff;overflow:hidden;padding:2px
   }
+  .brand .seal img{width:100%;height:100%;object-fit:contain}
   .brand b{font-size:14px;font-weight:700;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .brand small{display:block;font-size:10.5px;opacity:.62;font-weight:400;letter-spacing:.4px}
   .top-actions{margin-right:auto;display:flex;gap:8px}
@@ -86,9 +87,9 @@
     position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;
     padding:26px 22px;color:#f6f1e4;
     background:
-      radial-gradient(700px 420px at 78% 8%, rgba(201,162,39,.28), transparent 60%),
-      radial-gradient(600px 500px at 10% 100%, rgba(23,89,90,.9), transparent 60%),
-      linear-gradient(160deg,#0d3536,#082223 70%);
+      radial-gradient(700px 420px at 78% 6%, rgba(201,162,39,.22), transparent 60%),
+      radial-gradient(620px 520px at 6% 102%, rgba(47,158,88,.42), transparent 62%),
+      linear-gradient(160deg,#0d2a52,#061529 72%);
   }
   .cover .frame{position:absolute;inset:12px;border:1px solid rgba(233,216,166,.32);border-radius:12px;pointer-events:none}
   .cover .frame::before,.cover .frame::after{
@@ -97,9 +98,9 @@
   .cover .frame::before{top:-1px;right:-1px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
   .cover .frame::after{bottom:-1px;left:-1px;border-right:0;border-top:0;border-radius:0 0 0 12px}
   .cover-top{text-align:center;margin-top:18px}
-  .cover-logo{display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.96);
-    border-radius:14px;padding:9px 16px;margin-bottom:12px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
-  .cover-logo img{max-height:58px;max-width:190px;object-fit:contain;display:block}
+  .cover-logo{display:inline-flex;align-items:center;justify-content:center;background:#fff;
+    border-radius:16px;padding:12px 18px;margin-bottom:14px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+  .cover-logo img{max-height:76px;max-width:210px;object-fit:contain;display:block}
   .cover .eyebrow{font-size:11px;letter-spacing:3px;color:var(--gold-soft);text-transform:uppercase}
   .cover h1{font-size:27px;line-height:1.35;margin:14px 0 6px;font-weight:800}
   .cover .sub{font-size:13px;opacity:.72;letter-spacing:.4px}
@@ -118,7 +119,7 @@
   .pimg.p3{transform:translateX(58px) rotate(9deg) scale(.9);z-index:2;opacity:.92}
   .brands{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:300px}
   .bchip{font-size:10px;letter-spacing:.6px;padding:4px 9px;border-radius:999px;
-    border:1px solid rgba(233,216,166,.35);color:rgba(246,241,228,.78);background:rgba(255,255,255,.04)}
+    border:1px solid rgba(163,199,240,.32);color:rgba(240,245,252,.8);background:rgba(255,255,255,.05)}
   .cover-bottom{text-align:center}
   .start-btn{
     display:inline-flex;align-items:center;gap:10px;background:var(--gold);color:#1d1503;
@@ -143,7 +144,7 @@
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media(min-width:460px){.grid{grid-template-columns:1fr 1fr 1fr}}
   .card{
-    background:#fff;border:1px solid var(--line);border-radius:14px;padding:7px;
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:7px;min-width:0;overflow:hidden;
     display:flex;flex-direction:column;transition:.18s;position:relative
   }
   .card.has{box-shadow:0 0 0 1.5px rgba(201,162,39,.55);border-color:var(--gold)}
@@ -156,16 +157,16 @@
   .card .nm{font-size:11.5px;font-weight:600;line-height:1.38;color:var(--ink);margin:0 0 3px;
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:48px}
   .card .en{font-size:9.5px;color:#9a9384;line-height:1.3;margin:0 0 6px;height:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .card .foot{display:flex;align-items:center;gap:6px;margin-top:auto}
-  .price{font-weight:800;font-size:14px;color:var(--teal);white-space:nowrap}
+  .card .foot{display:flex;align-items:center;gap:4px;margin-top:auto;flex-wrap:nowrap;min-width:0}
+  .price{font-weight:800;font-size:13px;color:var(--teal);white-space:nowrap;flex:0 1 auto;min-width:0}
   .price small{font-size:9.5px;font-weight:500;color:#8b8button}
   .add{
     margin-right:auto;border:1px solid var(--teal);background:#f2f8f7;color:var(--teal);
     border-radius:9px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer
   }
   .qty{display:flex;align-items:center;margin-right:auto;border:1px solid #cfdad8;border-radius:9px;overflow:hidden;background:#fff}
-  .qty button{width:25px;height:29px;border:0;background:#f1f7f6;color:var(--teal);font-size:15px;line-height:1;cursor:pointer}
-  .qty input{width:36px;height:29px;border:0;text-align:center;font-size:13px;font-weight:800;color:var(--teal);font-family:inherit;background:#fff;-moz-appearance:textfield}
+  .qty button{width:21px;height:26px;border:0;background:#f1f7f6;color:var(--teal);font-size:14px;line-height:1;cursor:pointer;flex:0 0 auto}
+  .qty input{width:28px;height:26px;border:0;text-align:center;font-size:12px;font-weight:800;color:var(--teal);font-family:inherit;background:#fff;-moz-appearance:textfield;padding:0}
   .qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   .stepper{display:flex;align-items:center;margin-right:auto;background:#0b3b3c;border-radius:9px;overflow:hidden}
   .stepper button{width:26px;height:27px;border:0;background:transparent;color:#fff;font-size:15px;cursor:pointer;line-height:1}
@@ -246,7 +247,7 @@
 <div class="app">
   <div class="topbar">
     <div class="brand">
-      <div class="seal">✚</div>
+      <div class="seal"><img src="logo.png" alt="" onerror="this.parentNode.textContent='✚'"></div>
       <div>
         <b>بيت المستلزمات الطبية</b>
         <small>BEIT AL-MOSTALZAMAT AL-TEBBEYA</small>
