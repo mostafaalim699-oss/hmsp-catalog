@@ -60,6 +60,12 @@
   .gate h2{margin:0 0 4px;font-size:17px;color:var(--teal)}
   .err{background:#fdeee9;color:var(--danger);border-radius:9px;padding:9px 11px;font-size:13px;margin-top:10px}
   .hint{font-size:12px;color:var(--mut);margin-top:8px}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:200;
+    background:#0b3b3c;color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;
+    box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;max-width:88vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.err{background:#8d2f1c}
+  #toast.ok{background:#0d6b4f}
   .hidden{display:none!important}
   .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   /* quote */
@@ -69,7 +75,9 @@
   body.printing #quotePage{display:block}
   .q-top{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid var(--teal);padding-bottom:14px;align-items:flex-start}
   .q-logo{width:110px;height:74px;border:1.5px dashed #b9c7d1;border-radius:8px;display:grid;place-items:center;color:#93a4b0;font-size:11.5px;overflow:hidden;text-align:center}
+  .q-logo{position:relative}
   .q-logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .q-logo span{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px}
   .q-co h1{margin:0;font-size:20px;color:var(--teal)}
   .q-co p{margin:3px 0 0;font-size:12px;color:#5a6b77}
   .q-title{margin:16px 0 10px;font-size:16px;font-weight:800;color:var(--teal)}
@@ -124,7 +132,7 @@
     <section id="productsView" class="hidden">
       <div class="bar">
         <button class="btn ghost small" onclick="refresh()">تحديث</button>
-        <button class="btn gold small" onclick="importCatalog()">استيراد كتالوج المنتجات</button>
+        <button class="btn gold small" id="impBtn" onclick="importCatalog()">استيراد كتالوج المنتجات</button>
         <span class="sp"></span>
         <span id="prodCount" class="ord-when"></span>
       </div>
@@ -134,7 +142,7 @@
         <div class="grid2"><div><label>الاسم بالعربي</label><input id="npAr"></div><div><label>الاسم بالإنجليزي</label><input id="npEn"></div></div>
         <div class="grid2"><div><label>القسم</label><input id="npCat" placeholder="مثال: EUCERIN"></div><div><label>السعر (ر.س)</label><input id="npPrice" type="number" step="0.01"></div></div>
         <div class="grid2"><div><label>الوحدة / العبوة</label><input id="npUnit"></div><div><label>عدد الكرتونة</label><input id="npPack"></div></div>
-        <button class="btn" style="margin-top:10px;width:100%" onclick="addProduct()">إضافة</button>
+        <button class="btn" id="addProdBtn" style="margin-top:10px;width:100%" onclick="addProduct()">إضافة</button>
         <div id="npErr" class="err hidden"></div>
       </div>
       <div id="prodList"></div>
@@ -152,6 +160,7 @@
 </div></div>
 
 <div id="quotePage"></div>
+<div id="toast"></div>
 
 <script>window.API_URL = "https://script.google.com/macros/s/AKfycbxW_QObbQRvfBWvWMI7psO_-ufMy9jcBqMhGTWX9crwQXAS0W13wrnFPicEipeH85u0/exec";
 </script>
@@ -419,6 +428,14 @@
   var S={code:'',orders:[],products:[],cfg:{currency:'ر.س',company:'بيت المستلزمات الطبية'},edit:null};
   var STATUSES=['جديد','قيد التنفيذ','تم التسليم','ملغي'];
   function $(id){return document.getElementById(id)}
+  var toastTimer=null;
+  function toast(msg,kind){
+    var t=$('toast'); if(!t) return;
+    t.textContent=msg; t.className='show'+(kind?(' '+kind):'');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ t.className='' }, kind==='err'?4200:2600);
+  }
+  window.toast=toast;
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function money(n){return (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(S.cfg.currency||'ر.س')}
   function dt(iso){ if(!iso) return ''; var d=new Date(iso); if(isNaN(d)) return iso;
@@ -539,8 +556,8 @@
     $('omXls').onclick=function(){ exportOne(o.id) };
     $('omDel').onclick=function(){
       if(!confirm('حذف الطلب '+o.id+' نهائياً؟')) return;
-      api('deleteOrder',{id:o.id}).then(function(r){ if(!r.ok) throw 0; closeOrder(); refresh() })
-        .catch(function(){ alert('تعذر الحذف') });
+      api('deleteOrder',{id:o.id}).then(function(r){ if(!r.ok) throw 0; closeOrder(); toast('تم حذف الطلب','ok'); refresh() })
+        .catch(function(){ toast('تعذر حذف الطلب','err') });
     };
   }
 
@@ -561,11 +578,12 @@
     var o=findOrder(id)||S.edit; if(!o) return;
     if(!(o.items||[]).length){ alert('لا توجد أصناف في الطلب'); return }
     var logo=''; try{logo=localStorage.getItem('hmsp_logo')||''}catch(e){}
+    var logoSrc=logo||'logo.png';
     var rows=o.items.map(function(it,i){
       return '<tr><td>'+(i+1)+'</td><td>'+esc(it.n)+'</td><td>'+esc(it.u||'')+'</td><td>'+it.q+'</td><td>'+money(it.pr)+'</td><td>'+money(it.q*it.pr)+'</td></tr>';
     }).join('');
     $('quotePage').innerHTML=
-      '<div class="q-top"><div class="q-logo">'+(logo?'<img src="'+logo+'">':'شعار الشركة')+'</div>'+
+      '<div class="q-top"><div class="q-logo"><span id="qph">شعار الشركة</span><img src="'+logoSrc+'" alt="" onerror="this.style.display=\'none\'" onload="var q=document.getElementById(\'qph\'); if(q) q.style.display=\'none\'"></div>'+
       '<div class="q-co"><h1>'+esc(S.cfg.company||'بيت المستلزمات الطبية')+'</h1><p>المستلزمات الطبية — المملكة العربية السعودية</p></div>'+
       '<div style="text-align:left;font-size:12.5px"><b>عرض سعر</b><br>رقم: '+esc(o.quoteNo||('QT-'+o.id.replace('ORD-','')))+'<br>التاريخ: '+dOnly(o.ts)+'</div></div>'+
       '<div class="q-title">عرض سعر</div>'+
@@ -662,34 +680,46 @@
       inp.onchange=function(){
         var upd=JSON.parse(JSON.stringify(p)); upd.price=Number(inp.value)||0;
         api('saveProduct',{product:upd}).then(function(r){ if(!r.ok) throw 0; p.price=upd.price })
-          .catch(function(){ alert('تعذر الحفظ'); refresh() });
+          .catch(function(){ toast('تعذر حفظ السعر','err'); refresh() });
       };
       row.querySelector('[data-del]').onclick=function(){
         if(!confirm('حذف "'+(p.ar||p.en)+'" من الكتالوج؟')) return;
-        api('deleteProduct',{id:p.id}).then(function(r){ if(!r.ok) throw 0; refresh() }).catch(function(){alert('تعذر الحذف')});
+        api('deleteProduct',{id:p.id}).then(function(r){ if(!r.ok) throw 0; toast('تم حذف المنتج','ok'); refresh() }).catch(function(){ toast('تعذر الحذف','err') });
       };
     });
   };
 
   window.addProduct=function(){
-    var name=$('npAr').value.trim()||$('npEn').value.trim();
-    var err=$('npErr'); err.classList.add('hidden');
-    if(!name){ err.textContent='اكتب اسم المنتج'; err.classList.remove('hidden'); return }
-    api('saveProduct',{product:{ar:$('npAr').value.trim(),en:$('npEn').value.trim(),cat:$('npCat').value.trim(),
-      price:Number($('npPrice').value)||0,unit:$('npUnit').value.trim(),pack:$('npPack').value.trim()}})
-      .then(function(r){ if(!r.ok) throw 0; ['npAr','npEn','npCat','npPrice','npUnit','npPack'].forEach(function(k){$(k).value=''}); refresh() })
-      .catch(function(){ err.textContent='تعذرت الإضافة'; err.classList.remove('hidden') });
+    try{
+      var name=($('npAr').value||'').trim()||($('npEn').value||'').trim();
+      var err=$('npErr'); err.classList.add('hidden');
+      if(!name){ err.textContent='اكتب اسم المنتج'; err.classList.remove('hidden'); toast('اكتب اسم المنتج','err'); return }
+      var btn=$('addProdBtn'); if(btn){ btn.disabled=true; btn.textContent='جاري الإضافة…' }
+      api('saveProduct',{product:{ar:($('npAr').value||'').trim(),en:($('npEn').value||'').trim(),cat:($('npCat').value||'').trim(),
+        price:Number($('npPrice').value)||0,unit:($('npUnit').value||'').trim(),pack:($('npPack').value||'').trim()}})
+        .then(function(r){ if(!r.ok) throw new Error(r.error||'fail');
+          ['npAr','npEn','npCat','npPrice','npUnit','npPack'].forEach(function(k){$(k).value=''});
+          toast('تمت إضافة المنتج','ok'); return refresh(); })
+        .catch(function(e){ err.textContent='تعذرت الإضافة'; err.classList.remove('hidden'); toast('تعذرت إضافة المنتج','err'); })
+        .then(function(){ if(btn){ btn.disabled=false; btn.textContent='إضافة' } });
+    }catch(ex){ toast('خطأ: '+ex.message,'err') }
   };
 
   window.importCatalog=function(){
-    if(!confirm('سيتم إضافة منتجات الكتالوج (أو تحديث الموجود منها). متابعة؟')) return;
-    Promise.resolve(window.CATALOG||[]).then(function(list){
-      return api('bulkProducts',{products:list});
-    }).then(function(r){
-      if(!r||!r.ok) throw 0;
-      alert('تم: '+r.added+' منتج جديد، '+r.updated+' محدّث');
-      refresh();
-    }).catch(function(){ alert('تعذر الاستيراد') });
+    var btn=$('impBtn');
+    var list=window.CATALOG||[];
+    if(!list.length){ toast('لا توجد قائمة منتجات للاستيراد','err'); return }
+    if(btn){ btn.disabled=true; btn.textContent='جاري الاستيراد…' }
+    toast('جاري استيراد '+list.length+' منتج…');
+    api('bulkProducts',{products:list}).then(function(r){
+      if(!r||!r.ok) throw new Error((r&&r.error)||'fail');
+      toast('تم استيراد الكتالوج: '+r.added+' جديد، '+r.updated+' محدّث','ok');
+      return refresh();
+    }).catch(function(){
+      toast('تعذر الاستيراد — تحقق من الاتصال وحاول مرة أخرى','err');
+    }).then(function(){
+      if(btn){ btn.disabled=false; btn.textContent='استيراد كتالوج المنتجات' }
+    });
   };
 
   /* ---------- boot ---------- */
