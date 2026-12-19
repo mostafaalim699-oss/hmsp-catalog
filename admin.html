@@ -84,7 +84,9 @@
   .q-co p{margin:3px 0 0;font-size:12px;color:#5a6b77}
   .q-title{margin:16px 0 10px;font-size:16px;font-weight:800;color:var(--teal)}
   .q-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:13px;margin-bottom:12px}
+  .q-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   table.q{width:100%;border-collapse:collapse;font-size:13px}
+  @media (max-width:620px){table.q{min-width:540px;font-size:12px}table.q th,table.q td{padding:6px 4px}.q-meta{grid-template-columns:1fr}}
   table.q th{background:#eef4f2;color:#0b4a45;padding:8px 6px;text-align:right;border:1px solid #d3e3df;font-size:12px}
   table.q td{padding:7px 6px;border:1px solid #e6ece9}
   table.q tfoot td{font-weight:800;background:#f7faf9}
@@ -605,8 +607,8 @@
       '<div class="q-title">عرض سعر</div>'+
       '<div class="q-meta"><div><b>السادة:</b> '+esc(o.c)+'</div><div><b>الهاتف:</b> '+esc(o.ph)+'</div>'+
       '<div><b>رقم الطلب:</b> '+esc(o.id)+'</div><div class="q-rep"><b>المندوب:</b><input id="qRep" value="'+esc(o.rep||'')+'" placeholder="اسم المندوب"></div></div>'+
-      '<table class="q"><thead><tr><th style="width:24px">م</th><th>الصنف</th><th style="width:86px">الباركود</th><th style="width:38px">الكمية</th><th style="width:40px">الوحدة</th><th style="width:62px">سعر الوحدة</th><th style="width:80px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
-      '<tfoot><tr><td colspan="6">الإجمالي</td><td class="q-n">'+money(o.total)+'</td></tr></tfoot></table>'+
+      '<div class="q-wrap"><table class="q"><thead><tr><th style="width:24px">م</th><th>الصنف</th><th style="width:86px">الباركود</th><th style="width:38px">الكمية</th><th style="width:40px">الوحدة</th><th style="width:62px">سعر الوحدة</th><th style="width:80px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td colspan="6">الإجمالي</td><td class="q-n">'+money(o.total)+'</td></tr></tfoot></table></div>'+
       (o.notes?'<div class="q-note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
       '<div class="q-note">الأسعار بالريال السعودي. العرض ساري 15 يوماً من تاريخه.</div>'+
       '<div class="q-sign"><div>توقيع المندوب</div><div>توقيع العميل</div></div>'+
