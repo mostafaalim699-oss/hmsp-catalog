@@ -435,11 +435,12 @@
   window.login=function(){
     var c=$('code').value.trim(); if(!c) return;
     $('gateErr').classList.add('hidden');
+    S.code=c;
     api('ping').then(function(res){
       if(!res.ok) throw new Error('bad');
-      S.code=c; try{localStorage.setItem('hmsp_code',c)}catch(e){}
+      try{localStorage.setItem('hmsp_code',c)}catch(e){}
       $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); refresh();
-    }).catch(function(){ var e=$('gateErr'); e.textContent='الكود غير صحيح'; e.classList.remove('hidden') });
+    }).catch(function(){ S.code=''; var e=$('gateErr'); e.textContent='الكود غير صحيح'; e.classList.remove('hidden') });
   };
   window.logout=function(){
     try{localStorage.removeItem('hmsp_code')}catch(e){}
