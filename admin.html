@@ -89,7 +89,9 @@
   table.q td{padding:7px 6px;border:1px solid #e6ece9}
   table.q tfoot td{font-weight:800;background:#f7faf9}
   .q-note{margin-top:10px;font-size:12px;color:#42535f;white-space:pre-wrap}
-  .q-bc{font-size:10.5px;direction:ltr;text-align:right;color:#42535f;letter-spacing:.2px}
+  .q-bc{font-size:10.5px;direction:ltr;text-align:right;color:#42535f;letter-spacing:.2px;white-space:nowrap}
+  table.q td.q-n{white-space:nowrap}
+  table.q th{white-space:nowrap}
   .q-pack{font-size:10px;color:#7b8794;margin-top:2px}
   .q-sign{display:flex;justify-content:space-between;margin-top:34px;font-size:12.5px;color:#42535f}
   .q-sign div{width:45%;border-top:1px solid #b9c7d1;padding-top:6px;text-align:center}
@@ -593,8 +595,8 @@
       return '<tr><td>'+(i+1)+'</td>'+
         '<td>'+esc(it.n)+sub+'</td>'+
         '<td class="q-bc">'+esc(it.bc||'—')+'</td>'+
-        '<td>'+it.q+'</td><td>'+esc(it.u||'وحدة')+'</td>'+
-        '<td>'+money(it.pr)+'</td><td>'+money(it.q*it.pr)+'</td></tr>';
+        '<td class="q-n">'+it.q+'</td><td class="q-n">'+esc(it.u||'وحدة')+'</td>'+
+        '<td class="q-n">'+money(it.pr)+'</td><td class="q-n">'+money(it.q*it.pr)+'</td></tr>';
     }).join('');
     $('quotePage').innerHTML=
       '<div class="q-top"><div class="q-logo"><span id="qph">شعار الشركة</span><img src="'+logoSrc+'" alt="" onerror="this.style.display=\'none\'" onload="var q=document.getElementById(\'qph\'); if(q) q.style.display=\'none\'"></div>'+
@@ -603,7 +605,7 @@
       '<div class="q-title">عرض سعر</div>'+
       '<div class="q-meta"><div><b>السادة:</b> '+esc(o.c)+'</div><div><b>الهاتف:</b> '+esc(o.ph)+'</div>'+
       '<div><b>رقم الطلب:</b> '+esc(o.id)+'</div><div class="q-rep"><b>المندوب:</b><input id="qRep" value="'+esc(o.rep||'')+'" placeholder="اسم المندوب"></div></div>'+
-      '<table class="q"><thead><tr><th style="width:26px">م</th><th>الصنف</th><th style="width:92px">الباركود</th><th style="width:44px">الكمية</th><th style="width:46px">الوحدة</th><th style="width:74px">سعر الوحدة</th><th style="width:74px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<table class="q"><thead><tr><th style="width:24px">م</th><th>الصنف</th><th style="width:86px">الباركود</th><th style="width:38px">الكمية</th><th style="width:40px">الوحدة</th><th style="width:62px">سعر الوحدة</th><th style="width:64px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
       '<tfoot><tr><td colspan="6">الإجمالي</td><td>'+money(o.total)+'</td></tr></tfoot></table>'+
       (o.notes?'<div class="q-note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
       '<div class="q-note">الأسعار بالريال السعودي. العرض ساري 15 يوماً من تاريخه.</div>'+
