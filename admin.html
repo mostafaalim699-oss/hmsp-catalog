@@ -605,8 +605,8 @@
       '<div class="q-title">عرض سعر</div>'+
       '<div class="q-meta"><div><b>السادة:</b> '+esc(o.c)+'</div><div><b>الهاتف:</b> '+esc(o.ph)+'</div>'+
       '<div><b>رقم الطلب:</b> '+esc(o.id)+'</div><div class="q-rep"><b>المندوب:</b><input id="qRep" value="'+esc(o.rep||'')+'" placeholder="اسم المندوب"></div></div>'+
-      '<table class="q"><thead><tr><th style="width:24px">م</th><th>الصنف</th><th style="width:86px">الباركود</th><th style="width:38px">الكمية</th><th style="width:40px">الوحدة</th><th style="width:62px">سعر الوحدة</th><th style="width:64px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
-      '<tfoot><tr><td colspan="6">الإجمالي</td><td>'+money(o.total)+'</td></tr></tfoot></table>'+
+      '<table class="q"><thead><tr><th style="width:24px">م</th><th>الصنف</th><th style="width:86px">الباركود</th><th style="width:38px">الكمية</th><th style="width:40px">الوحدة</th><th style="width:62px">سعر الوحدة</th><th style="width:80px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td colspan="6">الإجمالي</td><td class="q-n">'+money(o.total)+'</td></tr></tfoot></table>'+
       (o.notes?'<div class="q-note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
       '<div class="q-note">الأسعار بالريال السعودي. العرض ساري 15 يوماً من تاريخه.</div>'+
       '<div class="q-sign"><div>توقيع المندوب</div><div>توقيع العميل</div></div>'+
