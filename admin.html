@@ -89,6 +89,8 @@
   table.q td{padding:7px 6px;border:1px solid #e6ece9}
   table.q tfoot td{font-weight:800;background:#f7faf9}
   .q-note{margin-top:10px;font-size:12px;color:#42535f;white-space:pre-wrap}
+  .q-bc{font-size:10.5px;direction:ltr;text-align:right;color:#42535f;letter-spacing:.2px}
+  .q-pack{font-size:10px;color:#7b8794;margin-top:2px}
   .q-sign{display:flex;justify-content:space-between;margin-top:34px;font-size:12.5px;color:#42535f}
   .q-sign div{width:45%;border-top:1px solid #b9c7d1;padding-top:6px;text-align:center}
   .q-rep{display:flex;align-items:center;gap:6px}
@@ -525,7 +527,7 @@
     $('omTitle').textContent='الطلب '+o.id;
     var opts=STATUSES.map(function(s){return '<option'+(s===o.status?' selected':'')+'>'+s+'</option>'}).join('');
     var rows=(o.items||[]).map(function(it,i){
-      return '<tr><td>'+esc(it.n)+'</td>'+
+      return '<tr><td>'+esc(it.n)+(it.bc?'<div style="font-size:10px;color:#7b8794;direction:ltr;text-align:right">'+esc(it.bc)+'</div>':'')+'</td>'+
         '<td style="width:66px"><input type="number" step="1" value="'+(it.q||0)+'" data-f="q" data-i="'+i+'"></td>'+
         '<td style="width:82px"><input type="number" step="0.01" value="'+(it.pr||0)+'" data-f="pr" data-i="'+i+'"></td>'+
         '<td style="white-space:nowrap;font-weight:700">'+money((it.q||0)*(it.pr||0))+'</td>'+
@@ -587,7 +589,12 @@
     var logo=''; try{logo=localStorage.getItem('hmsp_logo')||''}catch(e){}
     var logoSrc=logo||'logo.png';
     var rows=o.items.map(function(it,i){
-      return '<tr><td>'+(i+1)+'</td><td>'+esc(it.n)+'</td><td>'+esc(it.u||'')+'</td><td>'+it.q+'</td><td>'+money(it.pr)+'</td><td>'+money(it.q*it.pr)+'</td></tr>';
+      var sub=(it.pk? '<div class="q-pack">الكرتونة: '+esc(it.pk)+'</div>':'');
+      return '<tr><td>'+(i+1)+'</td>'+
+        '<td>'+esc(it.n)+sub+'</td>'+
+        '<td class="q-bc">'+esc(it.bc||'—')+'</td>'+
+        '<td>'+it.q+'</td><td>'+esc(it.u||'وحدة')+'</td>'+
+        '<td>'+money(it.pr)+'</td><td>'+money(it.q*it.pr)+'</td></tr>';
     }).join('');
     $('quotePage').innerHTML=
       '<div class="q-top"><div class="q-logo"><span id="qph">شعار الشركة</span><img src="'+logoSrc+'" alt="" onerror="this.style.display=\'none\'" onload="var q=document.getElementById(\'qph\'); if(q) q.style.display=\'none\'"></div>'+
@@ -596,8 +603,8 @@
       '<div class="q-title">عرض سعر</div>'+
       '<div class="q-meta"><div><b>السادة:</b> '+esc(o.c)+'</div><div><b>الهاتف:</b> '+esc(o.ph)+'</div>'+
       '<div><b>رقم الطلب:</b> '+esc(o.id)+'</div><div class="q-rep"><b>المندوب:</b><input id="qRep" value="'+esc(o.rep||'')+'" placeholder="اسم المندوب"></div></div>'+
-      '<table class="q"><thead><tr><th>م</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
-      '<tfoot><tr><td colspan="5">الإجمالي</td><td>'+money(o.total)+'</td></tr></tfoot></table>'+
+      '<table class="q"><thead><tr><th style="width:26px">م</th><th>الصنف</th><th style="width:92px">الباركود</th><th style="width:44px">الكمية</th><th style="width:46px">الوحدة</th><th style="width:74px">سعر الوحدة</th><th style="width:74px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td colspan="6">الإجمالي</td><td>'+money(o.total)+'</td></tr></tfoot></table>'+
       (o.notes?'<div class="q-note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
       '<div class="q-note">الأسعار بالريال السعودي. العرض ساري 15 يوماً من تاريخه.</div>'+
       '<div class="q-sign"><div>توقيع المندوب</div><div>توقيع العميل</div></div>'+
@@ -635,16 +642,16 @@
     S.orders.slice().reverse().forEach(function(o){
       rows.push([o.id,dt(o.ts),o.c,o.ph,(o.items||[]).length,N(o.total),o.status,o.rep||'',o.notes||'']);
     });
-    var head2=['رقم الطلب','التاريخ','العميل','الصنف','الكمية','سعر الوحدة','الإجمالي'].map(H);
+    var head2=['رقم الطلب','التاريخ','العميل','الصنف','الباركود','الكمية','سعر الوحدة','الإجمالي'].map(H);
     var rows2=[head2];
     S.orders.slice().reverse().forEach(function(o){
       (o.items||[]).forEach(function(it){
-        rows2.push([o.id,dt(o.ts),o.c,it.n,N(it.q),N(it.pr),N((it.q||0)*(it.pr||0))]);
+        rows2.push([o.id,dt(o.ts),o.c,it.n,it.bc||'',N(it.q),N(it.pr),N((it.q||0)*(it.pr||0))]);
       });
     });
     var bytes=XLSXLite.buildXlsx([
       {name:'الطلبات',widths:[12,18,22,16,10,14,12,16,28],rows:rows},
-      {name:'الأصناف',widths:[12,18,22,34,9,12,12],rows:rows2}
+      {name:'الأصناف',widths:[12,18,22,34,16,9,12,12],rows:rows2}
     ]);
     var d=new Date(), st=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
     saveBlob(bytes,'orders-'+st+'.xlsx');
