@@ -161,7 +161,10 @@
     display:grid;place-items:center;overflow:hidden;margin-bottom:7px
   }
   .thumb img{max-width:92%;max-height:92%;object-fit:contain;mix-blend-mode:multiply}
-  .thumb .ph{font-size:10px;color:#b3ab98;text-align:center;padding:6px}
+  .thumb .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px;text-align:center}
+  .thumb .ph img{width:30px;height:30px;max-width:30px;max-height:30px;object-fit:contain;opacity:.55;filter:grayscale(1);mix-blend-mode:normal}
+  .thumb .ph .pb{font-size:8px;letter-spacing:.6px;color:#9c9484;font-weight:800;text-transform:uppercase}
+  .thumb .ph .pn{font-size:9px;line-height:1.3;color:#a9a294;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .card .nm{font-size:11.5px;font-weight:600;line-height:1.38;color:var(--ink);margin:0 0 3px;
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:48px}
   .card .bc{font-size:9px;color:#a7a091;letter-spacing:.3px;margin:0 0 5px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
@@ -258,7 +261,15 @@
     background:rgba(255,255,255,.94);box-shadow:0 3px 10px rgba(6,26,27,.18);font-size:17px;line-height:34px;text-align:center;color:#41524e;cursor:pointer}
   .prod .pbig{background:linear-gradient(#fdfcf8,#efe9db);display:grid;place-items:center;padding:24px 18px 12px;border-radius:22px 22px 0 0;min-height:34dvh}
   .prod .pbig img{max-width:100%;max-height:44dvh;object-fit:contain;mix-blend-mode:multiply;display:block}
-  .prod .pbig .ph{font-size:12px;color:#a9a294}
+  .prod .pbig.zoomable{cursor:zoom-in}
+  .prod .pbig .ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:28px 18px}
+  .prod .pbig .ph img{width:64px;height:64px;max-width:64px;max-height:64px;object-fit:contain;opacity:.6;filter:grayscale(1);mix-blend-mode:normal}
+  .prod .pbig .ph .pb{font-size:11px;letter-spacing:1.2px;font-weight:800;color:#8d8676;text-transform:uppercase}
+  .prod .pbig .ph .pn{font-size:12.5px;color:#8b8577;line-height:1.5;max-width:260px}
+  .zoomlayer{position:fixed;inset:0;background:rgba(4,12,20,.94);z-index:95;display:grid;place-items:center;padding:14px;cursor:zoom-out}
+  .zoomlayer img{max-width:100%;max-height:100%;object-fit:contain}
+  .mini-ph{width:44px;height:44px;border-radius:8px;background:#f7f4ec;display:grid;place-items:center;flex:0 0 auto}
+  .mini-ph img{width:26px;height:26px;object-fit:contain;opacity:.5;filter:grayscale(1)}
   .prod .pbody{padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
   .prod .pnm{margin:0 0 5px;font-size:16.5px;font-weight:800;line-height:1.45;color:var(--ink)}
   .prod .pen{margin:0 0 10px;font-size:11.5px;color:#8d8676;line-height:1.45}
@@ -337,7 +348,7 @@
   <div class="panel" id="cartPanel"></div>
 </div>
 
-<div class="sheet psheet" id="prodSheet">
+<div class="sheet psheet" id="prodSheet" onclick="if(event.target===this)closeProduct()">
   <div class="panel prod" id="prodPanel"></div>
 </div>
 
@@ -468,6 +479,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     if(q<=0) delete S.cart[id]; else S.cart[id]=q;
     saveCart(); updateCartUI(); paintCards();
     if($('cartSheet').classList.contains('open')) renderCart();
+    if(window.__openProdId===id){ var _i=document.querySelector('#prodPanel .qty input'); if(_i) _i.value=S.cart[id]||0; }
   }
 
   function updateCartUI(){
@@ -561,10 +573,23 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
       '<button type="button" onclick="event.stopPropagation();stepQty(\''+id+'\',1)">+</button>'+
     '</div>';
   }
+  function brandOf(p){
+    var c=(p&&p.cat)||'';
+    if(!c||/^medical categories$/i.test(c)||/^al-arfaj/i.test(c)) return '';
+    return c;
+  }
+  function phHtml(p, big){
+    var b=brandOf(p);
+    return '<div class="ph'+(big?' big':'')+'">'+
+      '<img src="logo.png" alt="" onerror="this.style.display=\'none\'">'+
+      (b?'<span class="pb">'+esc(b)+'</span>':'')+
+      '<span class="pn">'+esc((p&&(p.ar||p.en))||'')+'</span>'+
+    '</div>';
+  }
   function cardHtml(x){
     var q=S.cart[x.id]||0;
     var hasImg=!!imgOf(x) || !!x.img;
-    var img=hasImg? imgTag(x) : '<div class="ph">لا توجد صورة</div>';
+    var img=hasImg? imgTag(x) : phHtml(x);
     var ctrl = qtyWidget(x.id, q);
     return '<div class="card'+(q>0?' has':'')+'" data-id="'+x.id+'" onclick="openProduct(\''+x.id+'\')">'+
       '<div class="thumb">'+img+(hasImg?'<span class="zoom">⤢</span>':'')+'</div>'+
@@ -575,6 +600,51 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     '</div>';
   }
 
+  /* ---------- product detail sheet ---------- */
+  window.openProduct=function(id){
+    var p=S.products.filter(function(x){return x.id===id})[0];
+    if(!p) return;
+    var src=imgOf(p);
+    window.__openProdId=id;
+    $('prodPanel').innerHTML=
+      '<button class="pclose" type="button" onclick="closeProduct()">✕</button>'+
+      '<div class="pbig'+(src?' zoomable" onclick="zoomImage(\''+esc(id)+'\')':'')+'">'+
+        (src? '<img src="'+esc(src)+'" alt="">' : phHtml(p,true))+
+      '</div>'+
+      '<div class="pbody">'+
+        '<p class="pnm">'+esc(p.ar||p.en)+'</p>'+
+        (p.en? '<p class="pen">'+esc(p.en)+'</p>' : '')+
+        (p.barcode? '<div class="prow"><span>الباركود</span><b class="bc">'+esc(p.barcode)+'</b></div>' : '')+
+        (p.pack? '<div class="prow"><span>الكرتونة</span><b>'+esc(p.pack)+' وحدة</b></div>' : '')+
+        '<div class="prow"><span>السعر قبل الضريبة</span><b class="pprice">'+money(p.price)+'</b></div>'+
+        '<div class="pbuy">'+qtyWidget(p.id, S.cart[p.id]||0)+
+          '<button class="btn gold padd" type="button" onclick="addFromSheet(\''+esc(id)+'\')">أضف للطلب</button></div>'+
+      '</div>';
+    $('prodSheet').classList.add('open');
+    document.body.style.overflow='hidden';
+  };
+  window.closeProduct=function(){
+    $('prodSheet').classList.remove('open');
+    document.body.style.overflow='';
+    window.__openProdId=null;
+  };
+  window.zoomImage=function(id){
+    var p=S.products.filter(function(x){return x.id===id})[0];
+    var src=p?imgOf(p):'';
+    if(!src) return;
+    var d=document.createElement('div');
+    d.className='zoomlayer';
+    d.innerHTML='<img src="'+esc(src)+'" alt="">';
+    d.onclick=function(){ d.remove(); };
+    document.body.appendChild(d);
+  };
+  window.addFromSheet=function(id){
+    var inp=document.querySelector('#prodPanel .qty input');
+    var q=inp? Number(inp.value)||0 : 0;
+    if(q<=0) q=1;
+    S.cart[id]=q; saveCart(); updateCartUI(); paintCards(); closeProduct();
+    toast('أُضيف إلى الطلب');
+  };
   function endHtml(){
     return '<div class="cover" style="justify-content:center;text-align:center"><div class="frame"></div>'+
       '<div><div class="eyebrow">Thank you</div><h1 style="font-size:22px;margin-top:14px">شكراً لتصفحكم</h1>'+
@@ -639,7 +709,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
       html+=items.map(function(p){
         var q=S.cart[p.id];
         return '<div class="row">'+
-          (imgOf(p)?'<img '+((p.img)?('src="'+esc(p.img)+'"'):('data-pid="'+esc(p.id)+'"'))+' alt="">':'<div style="width:44px"></div>')+
+          (imgOf(p)?'<img '+((p.img)?('src="'+esc(p.img)+'"'):('data-pid="'+esc(p.id)+'"'))+' alt="">':'<div class="mini-ph"><img src="logo.png" alt="" onerror="this.style.display=\'none\'"></div>')+
           '<div class="t">'+esc(p.ar||p.en)+'<small>'+money(p.price)+'</small></div>'+
           '<div class="stepper"><button onclick="setQty(\''+p.id+'\','+(q-1)+')">−</button><span>'+q+'</span><button onclick="setQty(\''+p.id+'\','+(q+1)+')">+</button></div>'+
           '<div class="ln">'+money(q*p.price)+'</div>'+
@@ -741,7 +811,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
       ? res.map(function(p){
           var qt=S.cart[p.id]||0;
           return '<div class="row" onclick="openProduct(\''+p.id+'\')">'+
-            (imgOf(p)?'<img '+((p.img)?('src="'+esc(p.img)+'"'):('data-pid="'+esc(p.id)+'"'))+' alt="" loading="lazy">':'<div style="width:44px"></div>')+
+            (imgOf(p)?'<img '+((p.img)?('src="'+esc(p.img)+'"'):('data-pid="'+esc(p.id)+'"'))+' alt="" loading="lazy">':'<div class="mini-ph"><img src="logo.png" alt="" onerror="this.style.display=\'none\'"></div>')+
             '<div class="t">'+esc(p.ar||p.en)+'<small>'+esc(p.cat||'')+' · '+money(p.price)+'</small></div>'+
             (qt>0
               ? '<div class="stepper"><button onclick="event.stopPropagation();setQty(\''+p.id+'\','+(qt-1)+')">−</button><span>'+qt+'</span><button onclick="event.stopPropagation();setQty(\''+p.id+'\','+(qt+1)+')">+</button></div>'
@@ -830,6 +900,6 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   }
 })();
 </script>
-<script src="images.js?v=4" onload="window.fillImages&&window.fillImages()"></script>
+<script src="images.js?v=5" onload="window.fillImages&&window.fillImages()"></script>
 </body>
 </html>
