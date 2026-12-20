@@ -92,7 +92,7 @@
   /* ---------- cover ---------- */
   .cover{
     position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;
-    padding:18px 18px;color:#f6f1e4;overflow-y:auto;
+    padding:18px 18px 26px;color:#f6f1e4;overflow-y:auto;
     background:
       radial-gradient(700px 420px at 78% 6%, rgba(201,162,39,.22), transparent 60%),
       radial-gradient(620px 520px at 6% 102%, rgba(47,158,88,.42), transparent 62%),
@@ -135,6 +135,7 @@
   }
   .start-btn:active{transform:scale(.97)}
   .cover .hint{font-size:10.5px;opacity:.5;margin-top:8px}
+  .cover .upd{font-size:10px;opacity:.42;margin-top:10px;letter-spacing:.2px;line-height:1.5;padding-bottom:2px}
 
   /* ---------- index page ---------- */
   .idx-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -353,8 +354,7 @@
   </div>
 </div>
 
-<script>window.API_URL = "https://script.google.com/macros/s/AKfycbxW_QObbQRvfBWvWMI7psO_-ufMy9jcBqMhGTWX9crwQXAS0W13wrnFPicEipeH85u0/exec";
-</script>
+<script src="cfg.js"></script>
 <script>
 (function(){
   var S = {products:[], cfg:{currency:'ر.س', company:'بيت المستلزمات الطبية'}, pages:[], idx:0, cart:{}, busy:false, upd:''};
@@ -807,6 +807,5 @@
   }
 })();
 </script>
-<script src="images.js?v=4" onload="window.fillImages&&window.fillImages()"></script>
 </body>
 </html>
