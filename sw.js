@@ -2,7 +2,7 @@
    Prices and product data ALWAYS come from the network (Apps Script API),
    never from this cache. Only the app shell and images are cached, and the
    shell is network-first so a new catalog shows up as soon as it is published. */
-var CACHE = 'hmsp-shell-v10';
+var CACHE = 'hmsp-shell-v11';
 var SHELL = ['./', './index.html', './logo.png', './icon-192.png', './icon-512.png', './manifest.json'];
 
 self.addEventListener('install', function (e) {
