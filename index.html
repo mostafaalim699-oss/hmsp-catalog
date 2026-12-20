@@ -804,13 +804,17 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   function toIndex(){
     var i=S.pages.findIndex(function(x){return x.type==='index'});
     if(i<0) return;
-    goTo(i);
+    navGo(i);
   }
   window.toIndex=toIndex;
 
   function go(dir){
     var nxt=S.idx+dir;
     if(nxt<0||nxt>=S.pages.length) return;
+    var t=S.pages[nxt]||{};
+    if(!navSilent&&navDepth===1&&t.type==='index'){ try{ history.back(); return }catch(e){} }
+    var prev=S.idx;
+    savePageScroll();
     var stage=$('stage');
     var cur=stage.querySelector('.page[data-state="in"]');
     if(cur){ cur.dataset.state = dir>0?'out-left':'out-right'; setTimeout(function(){cur.remove()},650); }
@@ -819,9 +823,18 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     stage.appendChild(el);
     void el.offsetWidth;
     requestAnimationFrame(function(){ el.dataset.state='in'; });
+    var nb=el.querySelector('.page-body');
+    if(nb) nb.addEventListener('scroll',function(){ clearTimeout(nb.__st); nb.__st=setTimeout(savePageScroll,120) },{passive:true});
     S.idx=nxt; paintNav(); fillImages();
     document.body.classList.toggle('on-cover', S.pages[S.idx] && S.pages[S.idx].type==='cover');
-    histPush();
+    restorePageScroll(el);
+    if(!navSilent&&navDepth===0&&t.type==='cat'){
+      try{
+        history.replaceState({hmsp:1,i:prev,ov:'',nav:0,pid:null},'');
+        history.pushState({hmsp:1,i:nxt,ov:'',nav:1,pid:null},'');
+        navDepth=1;
+      }catch(e){}
+    } else { histMarkPage(); }
   }
 
   window.setQty=function(id,v){ var n=parseInt(v,10); if(isNaN(n)||n<0) n=0; setQty(id,n) };
@@ -845,7 +858,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     document.body.classList.toggle('on-cover', !!(S.pages[S.idx] && S.pages[S.idx].type==='cover'));
     histMarkPage();
   }
-  window.jump=goTo;
+  window.jump=navGo;
 
   /* ---------- history: the phone's back button walks the app, it does not leave it ---------- */
   var histSilent=false;
@@ -885,16 +898,36 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
       clearTimeout(body.__st); body.__st=setTimeout(savePageScroll,700);
     }catch(e){}
   }
+  var navDepth=0, navSilent=false;
   function histMarkPage(){
     if(histSilent) return;
-    try{ if(!(history.state&&history.state.ov)) history.replaceState({hmsp:1,i:S.idx,ov:'',pid:null},''); }catch(e){}
+    try{ var c=history.state||{}; if(!c.ov) history.replaceState({hmsp:1,i:S.idx,ov:'',nav:navDepth,pid:null},''); }catch(e){}
   }
+  /* ladder: main index is the base entry; opening a brand pushes one entry;
+     brand to brand replaces; going back to the index pops that entry. */
+  function navPush(i,prev){
+    try{
+      history.replaceState({hmsp:1,i:(typeof prev==='number'?prev:S.idx),ov:'',nav:0,pid:null},'');
+      history.pushState({hmsp:1,i:i,ov:'',nav:1,pid:null},'');
+      navDepth=1;
+    }catch(e){ navDepth=0 }
+    goTo(i);
+  }
+  function navGo(i){
+    if(i===S.idx||i<0||i>=S.pages.length) return;
+    var t=S.pages[i]||{};
+    if(navSilent){ goTo(i); return }
+    if(navDepth===0&&t.type==='cat'){ navPush(i); return }
+    if(navDepth===1&&t.type==='index'){ try{ history.back(); return }catch(e){} }
+    goTo(i);
+  }
+  window.navGo=navGo;
   function histPush(){
     if(histSilent) return;
     try{
       var cur=history.state||{};
       /* remember the page we are leaving, so back returns to that page and not the cover */
-      if(!cur.ov) history.replaceState({hmsp:1,i:S.idx,ov:'',pid:null},'');
+      if(!cur.ov) history.replaceState({hmsp:1,i:S.idx,ov:'',nav:cur.nav||0,pid:null},'');
       history.pushState({hmsp:1,i:S.idx,ov:histOverlay(),pid:window.__openProdId||null},'');
     }catch(e){}
   }
@@ -917,7 +950,8 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     if(!st||!st.hmsp) return;
     histSilent=true;
     histCloseAll();
-    if(typeof st.i==='number'&&st.i!==S.idx) goTo(st.i);
+    navDepth=(st&&st.nav)?1:0;
+    if(typeof st.i==='number'&&st.i!==S.idx){ navSilent=true; goTo(st.i); navSilent=false }
     if(st.ov==='prod'&&st.pid) window.openProduct(st.pid,true);
     else if(st.ov==='search') window.openSearch(true);
     else if(st.ov==='cart') window.openCart(true);
