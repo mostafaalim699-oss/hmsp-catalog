@@ -345,7 +345,7 @@
   </div>
 </div>
 
-<button class="idx-fab" id="idxFab" onclick="toIndex()" aria-label="رجوع إلى الفهرس"><span style="font-size:14px">▦</span> الفهرس</button>
+<button class="idx-fab" id="idxFab" onclick="toIndex()" aria-label="رجوع إلى الرئيسية"><span style="font-size:14px">▦</span> الرئيسية</button>
 
 <div class="cartbar" id="cartbar">
   <div class="info">
@@ -588,7 +588,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
            :'<div class="lgph">'+esc(c)+'</div>')+
         '<b>'+esc(c)+'</b><span>'+((p.map[c]||[]).length||'جديد')+(p.map[c]&&p.map[c].length?' صنف':'')+'</span></div>';
     }).join('');
-    return '<div class="page-head"><h2>الفهرس</h2><span class="cnt">'+cats.length+' ماركة</span>'+
+    return '<div class="page-head"><h2>الرئيسية</h2><span class="cnt">'+cats.length+' ماركة</span>'+
       '<button class="icon-btn" style="width:30px;height:30px;font-size:13px" onclick="shareCatalog()" aria-label="مشاركة">↗</button></div>'+
       '<div class="page-body"><div class="idx-grid">'+items+'</div></div>';
   }
@@ -713,7 +713,16 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   function toIndex(){
     var i=S.pages.findIndex(function(x){return x.type==='index'});
     if(i<0||S.idx===i) return;
-    jump(i);
+    var stage=$('stage');
+    var cur=stage.querySelector('.page[data-state="in"]');
+    if(cur) cur.remove();
+    var olds=stage.querySelectorAll('.page');
+    for(var k=0;k<olds.length;k++) olds[k].remove();
+    var el=renderPage(i);
+    el.dataset.state='in';
+    stage.appendChild(el);
+    S.idx=i; paintNav(); fillImages();
+    document.body.classList.toggle('on-cover', false);
   }
   window.toIndex=toIndex;
 
@@ -898,6 +907,22 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     document.body.classList.toggle('on-cover', true);
     enableSwipe(stage);
   }
+
+  var lastLoad=Date.now();
+  function refreshBrands(){
+    if(Date.now()-lastLoad<20000) return;
+    lastLoad=Date.now();
+    api('catalog').then(function(res){
+      if(!res||!res.ok) return;
+      S.brands=res.brands||S.brands;
+      var cur=S.pages[S.idx];
+      if(cur&&cur.type==='index'){
+        var stage=$('stage'), old=stage.querySelector('.page[data-state="in"]');
+        if(old){ var el=renderPage(S.idx); el.dataset.state='in'; old.remove(); stage.appendChild(el); }
+      }
+    }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) refreshBrands() });
 
   function enableSwipe(stage){
     var x0=null,y0=null;
