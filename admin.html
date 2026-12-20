@@ -180,7 +180,18 @@
       <div class="card">
         <b style="font-size:13.5px">إضافة منتج</b>
         <div class="grid2"><div><label>الاسم بالعربي</label><input id="npAr"></div><div><label>الاسم بالإنجليزي</label><input id="npEn"></div></div>
-        <div class="grid2"><div><label>القسم</label><input id="npCat" placeholder="مثال: EUCERIN"></div><div><label>السعر (ر.س)</label><input id="npPrice" type="number" step="0.01"></div></div>
+        <div class="grid2"><div><label>القسم</label><input id="npCatFilter" placeholder="اكتب للتصفية…" oninput="fillCatSelect()"></div><div><label>السعر (ر.س)</label><input id="npPrice" type="number" step="0.01"></div></div>
+        <div class="grid2"><div><label>اختر القسم</label><select id="npCatSel" style="width:100%"></select></div>
+          <div><label>ضريبة المنتج</label>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn ghost small vatpick on" data-nv="15" style="flex:1" onclick="setNewVat(15)">15%</button>
+              <button type="button" class="btn ghost small vatpick" data-nv="0" style="flex:1" onclick="setNewVat(0)">معفى 0%</button>
+            </div>
+          </div></div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input id="npNewCat" placeholder="قسم جديد بالاسم" style="flex:1">
+          <button type="button" class="btn ghost small" onclick="addCatInline()">إضافة قسم</button>
+        </div>
         <div class="grid2"><div><label>الوحدة / العبوة</label><input id="npUnit"></div><div><label>عدد الكرتونة</label><input id="npPack"></div></div>
         <button class="btn" id="addProdBtn" style="margin-top:10px;width:100%" onclick="addProduct()">إضافة</button>
         <div id="npErr" class="err hidden"></div>
@@ -833,6 +844,40 @@
   };
 
   /* ---------- products ---------- */
+  var newVat=15;
+  window.setNewVat=function(v){
+    newVat=v;
+    document.querySelectorAll('.vatpick').forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-nv'))===v) });
+  };
+  function catCounts(){
+    var cats={}, order=[];
+    S.products.forEach(function(p){ var c=(p.cat||'').trim(); if(!c) return; if(!cats[c]){cats[c]=0;order.push(c)} cats[c]++ });
+    (Object.prototype.toString.call(S.brands)==='[object Array]'?S.brands:[]).forEach(function(b){ if(b&&b.n&&!cats[b.n]){cats[b.n]=0;order.push(b.n)} });
+    order.sort(function(a,b){ return cats[b]-cats[a] || a.localeCompare(b) });
+    return {cats:cats, order:order};
+  }
+  window.fillCatSelect=function(){
+    var sel=$('npCatSel'); if(!sel) return;
+    var f=(($('npCatFilter')||{}).value||'').trim().toLowerCase();
+    var d=catCounts();
+    var cur=sel.value;
+    var opts=d.order.filter(function(c){ return !f || c.toLowerCase().indexOf(f)>=0 });
+    sel.innerHTML='<option value="">— اختر القسم —</option>'+opts.map(function(c){
+      return '<option value="'+esc(c)+'">'+esc(c)+' ('+d.cats[c]+')</option>';
+    }).join('');
+    if(cur && opts.indexOf(cur)>=0) sel.value=cur;
+  };
+  window.addCatInline=function(){
+    var el=$('npNewCat'); var name=(el&&el.value||'').trim();
+    if(!name){ toast('اكتب اسم القسم','err'); return }
+    api('addBrand',{name:name}).then(function(r){
+      if(!r||!r.ok) throw new Error((r&&r.error)||'fail');
+      S.brands=r.brands||S.brands; el.value='';
+      fillCatSelect(); $('npCatSel').value=name; renderBrands();
+      toast('تمت إضافة القسم — اختاره من القائمة','ok');
+    }).catch(function(e){ toast('تعذرت الإضافة ('+e.message+')','err') });
+  };
+
   window.renderBrands=function(){
     var box=$('brandBox'); if(!box) return;
     var cats={}, order=[];
@@ -901,7 +946,7 @@
     var exemptN=S.products.filter(function(p){ return vatRate(p)===0 }).length;
     $('prodCount').textContent=S.products.length+' منتج · معفى: '+exemptN;
     var vb=$('vatOnlyBtn'); if(vb) vb.classList.toggle('gold', vatOnly);
-    renderBrands();
+    renderBrands(); fillCatSelect();
     var sel=$('vatCat');
     if(sel){
       var cats={};
@@ -1059,10 +1104,15 @@
       var err=$('npErr'); err.classList.add('hidden');
       if(!name){ err.textContent='اكتب اسم المنتج'; err.classList.remove('hidden'); toast('اكتب اسم المنتج','err'); return }
       var btn=$('addProdBtn'); if(btn){ btn.disabled=true; btn.textContent='جاري الإضافة…' }
-      api('saveProduct',{product:{ar:($('npAr').value||'').trim(),en:($('npEn').value||'').trim(),cat:($('npCat').value||'').trim(),
-        price:Number($('npPrice').value)||0,unit:($('npUnit').value||'').trim(),pack:($('npPack').value||'').trim()}})
+      var catSel=$('npCatSel');
+      var cat=(catSel&&catSel.value||'').trim();
+      if(!cat){ err.textContent='اختر القسم أو أضف قسمًا جديدًا'; err.classList.remove('hidden'); toast('اختر القسم','err'); if(btn){btn.disabled=false;btn.textContent='إضافة'} return }
+      api('saveProduct',{product:{ar:($('npAr').value||'').trim(),en:($('npEn').value||'').trim(),cat:cat,
+        price:Number($('npPrice').value)||0,unit:($('npUnit').value||'').trim(),pack:($('npPack').value||'').trim(),vat:newVat}})
         .then(function(r){ if(!r.ok) throw new Error(r.error||'fail');
-          ['npAr','npEn','npCat','npPrice','npUnit','npPack'].forEach(function(k){$(k).value=''});
+          ['npAr','npEn','npPrice','npUnit','npPack'].forEach(function(k){$(k).value=''});
+          if(catSel) catSel.value=''; if($('npCatFilter')) $('npCatFilter').value='';
+          setNewVat(15);
           toast('تمت إضافة المنتج','ok'); return refresh(); })
         .catch(function(e){ err.textContent='تعذرت الإضافة'; err.classList.remove('hidden'); toast('تعذرت إضافة المنتج','err'); })
         .then(function(){ if(btn){ btn.disabled=false; btn.textContent='إضافة' } });
