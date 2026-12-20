@@ -76,6 +76,10 @@
     table{font-size:11.5px}
     th{background:#eef2f6}
   }
+  .sum{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12.5px}
+  .sum>div{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .sum>div:last-child{border-bottom:0}
+  .sum .grand{background:#f7faf9;font-weight:800;color:var(--navy);font-size:14px}
 </style>
 </head>
 <body>
@@ -144,7 +148,24 @@
         '<th style="width:26px">م</th><th>الصنف</th><th style="width:52px">الكمية</th>'+
         '<th style="width:92px">سعر الوحدة</th><th style="width:96px">الإجمالي</th>'+
       '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-      '<div class="total"><span>الإجمالي</span><span>'+money(o.total,cur)+'</span></div>'+
+      (function(){
+        var sub = (o.sub!==undefined && o.sub!==null) ? Number(o.sub) : null;
+        var vat = (o.vat!==undefined && o.vat!==null) ? Number(o.vat) : null;
+        if(sub===null||vat===null){
+          sub=0; vat=0;
+          (o.items||[]).forEach(function(it){
+            var net=Math.round((Number(it.q)||0)*(Number(it.pr)||0)*100)/100;
+            var rate=(it.vat===undefined||it.vat===null)?15:(Number(it.vat)||0);
+            sub+=net; vat+=Math.round(net*rate)/100;
+          });
+          sub=Math.round(sub*100)/100; vat=Math.round(vat*100)/100;
+        }
+        return '<div class="sum">'+
+          '<div><span>الإجمالي قبل الضريبة</span><b>'+money(sub,cur)+'</b></div>'+
+          '<div><span>ضريبة القيمة المضافة (15%)</span><b>'+money(vat,cur)+'</b></div>'+
+          '<div class="grand"><span>الإجمالي شامل الضريبة</span><b>'+money(Math.round((sub+vat)*100)/100,cur)+'</b></div>'+
+        '</div>';
+      })()+
       (o.notes?'<div class="note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
       (o.rep?'<div class="rep">المندوب: <b>'+esc(o.rep)+'</b></div>':'')+
       '<div class="note">الأسعار بالريال السعودي. لأي استفسار أو تعديل تواصل مع مندوبنا.</div>'+

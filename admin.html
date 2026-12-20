@@ -113,6 +113,15 @@
     .no-print,button,input[type=file],#toast{display:none!important}
     .q-rep input{border:0!important;background:transparent!important;padding:0!important;width:auto!important;min-width:120px}
   }
+  .q-sum{margin:12px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12.5px}
+  .q-sum div{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}
+  .q-sum div:last-child{border-bottom:0}
+  .q-sum b{font-variant-numeric:tabular-nums}
+  .q-sum .grand{background:#f2f6f9;font-weight:800;color:var(--teal);font-size:13.5px}
+  .q-vatc{font-size:11px;color:#42535f}
+  .q-vatc span{display:block;font-size:9.5px;color:#7b8794}
+  .vatchip{width:38px;height:26px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#0d7a52;font-size:10.5px;font-weight:800;cursor:pointer;flex:0 0 auto}
+  .vatchip.off{background:#fbe9e6;color:#a5321f;border-color:#f0c9c1}
 </style>
 </head>
 <body>
@@ -156,6 +165,13 @@
         <button class="btn gold small" id="impBtn" onclick="importCatalog()">استيراد كتالوج المنتجات</button>
         <span class="sp"></span>
         <span id="prodCount" class="ord-when"></span>
+      </div>
+      <div class="bar" style="margin-top:-4px">
+        <span class="ord-when" style="margin-left:4px">ضريبة القسم:</span>
+        <select id="vatCat" style="max-width:190px"></select>
+        <button class="btn ghost small" onclick="setCategoryVat(15)">15%</button>
+        <button class="btn ghost small" onclick="setCategoryVat(0)">معفى 0%</button>
+        <button class="btn ghost small" id="vatOnlyBtn" onclick="toggleVatOnly()">عرض المعفاة فقط</button>
       </div>
       <input id="pSearch" type="text" placeholder="ابحث في المنتجات…" oninput="renderProducts()" style="margin-bottom:10px">
       <div class="card">
@@ -610,6 +626,28 @@
     }).catch(function(){ toast('تعذر تجهيز رابط الطلب', 'err') });
   };
 
+  /* ---------- VAT (prices are before VAT; 15% added on top unless a line is exempt) ---------- */
+  function r2(n){ return Math.round((Number(n)||0)*100)/100 }
+  function vatRate(it){ return (it && it.vat!==undefined && it.vat!==null && it.vat!=='') ? (Number(it.vat)||0) : 15 }
+  function lineTotals(it){
+    var q=Number(it.q)||0, pr=Number(it.pr)||0, rate=vatRate(it);
+    var gross=r2(q*pr), inc=!!(S.cfg && S.cfg.vatInclusive), net, vat;
+    if(inc && rate>0){ net=r2(gross/(1+rate/100)); vat=r2(gross-net); }
+    else { net=gross; vat=r2(net*rate/100); }
+    return { net:net, vat:vat, total:r2(net+vat), rate:rate };
+  }
+  function orderTotals(items){
+    var sub=0, vat=0;
+    (items||[]).forEach(function(it){ var t=lineTotals(it); sub=r2(sub+t.net); vat=r2(vat+t.vat) });
+    return { sub:sub, vat:vat, total:r2(sub+vat) };
+  }
+  window.toggleVatMode=function(){
+    S.cfg=S.cfg||{};
+    S.cfg.vatInclusive=!S.cfg.vatInclusive;
+    api('saveCfg',{cfg:S.cfg}).then(function(r){ if(r.ok){ S.cfg=r.cfg||S.cfg; toast('الأسعار '+(S.cfg.vatInclusive?'شاملة الضريبة':'قبل الضريبة'),'ok'); renderOrders() } })
+      .catch(function(){ toast('تعذر حفظ الإعداد','err') });
+  };
+
   function findOrder(id){ for(var i=0;i<S.orders.length;i++) if(S.orders[i].id===id) return S.orders[i]; return null }
   function totalOf(items){ var t=0;(items||[]).forEach(function(i){t+=(Number(i.q)||0)*(Number(i.pr)||0)}); return Math.round(t*100)/100 }
 
@@ -687,13 +725,18 @@
     var logo=''; try{logo=localStorage.getItem('hmsp_logo')||''}catch(e){}
     var logoSrc=logo||'logo.png';
     var rows=o.items.map(function(it,i){
+      var t=lineTotals(it);
       var sub=(it.pk? '<div class="q-pack">الكرتونة: '+esc(it.pk)+'</div>':'');
       return '<tr><td>'+(i+1)+'</td>'+
         '<td>'+esc(it.n)+sub+'</td>'+
         '<td class="q-bc">'+esc(it.bc||'—')+'</td>'+
         '<td class="q-n">'+it.q+'</td><td class="q-n">'+esc(it.u||'وحدة')+'</td>'+
-        '<td class="q-n">'+money(it.pr)+'</td><td class="q-n">'+money(it.q*it.pr)+'</td></tr>';
+        '<td class="q-n">'+money(it.pr)+'</td>'+
+        '<td class="q-n">'+money(t.net)+'</td>'+
+        '<td class="q-n q-vatc">'+t.rate+'%<span>'+money(t.vat)+'</span></td>'+
+        '<td class="q-n">'+money(t.total)+'</td></tr>';
     }).join('');
+    var T=orderTotals(o.items);
     $('quotePage').innerHTML=
       '<div class="q-top"><div class="q-logo"><span id="qph">شعار الشركة</span><img src="'+logoSrc+'" alt="" onerror="this.style.display=\'none\'" onload="var q=document.getElementById(\'qph\'); if(q) q.style.display=\'none\'"></div>'+
       '<div class="q-co"><h1>'+esc(S.cfg.company||'بيت المستلزمات الطبية')+'</h1><p>المستلزمات الطبية — المملكة العربية السعودية</p></div>'+
@@ -701,8 +744,13 @@
       '<div class="q-title">عرض سعر</div>'+
       '<div class="q-meta"><div><b>السادة:</b> '+esc(o.c)+'</div><div><b>الهاتف:</b> '+esc(o.ph)+'</div>'+
       '<div><b>رقم الطلب:</b> '+esc(o.id)+'</div><div class="q-rep"><b>المندوب:</b><input id="qRep" value="'+esc(o.rep||'')+'" placeholder="اسم المندوب"></div></div>'+
-      '<div class="q-wrap"><table class="q"><thead><tr><th style="width:24px">م</th><th>الصنف</th><th style="width:86px">الباركود</th><th style="width:38px">الكمية</th><th style="width:40px">الوحدة</th><th style="width:62px">سعر الوحدة</th><th style="width:80px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
-      '<tfoot><tr><td colspan="6">الإجمالي</td><td class="q-n">'+money(o.total)+'</td></tr></tfoot></table></div>'+
+      '<div class="q-wrap"><table class="q"><thead><tr><th style="width:24px">م</th><th>الصنف</th><th style="width:82px">الباركود</th><th style="width:34px">الكمية</th><th style="width:36px">الوحدة</th><th style="width:58px">سعر الوحدة</th><th style="width:70px">قبل الضريبة</th><th style="width:62px">الضريبة</th><th style="width:76px">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td colspan="8">الإجمالي شامل الضريبة</td><td class="q-n">'+money(T.total)+'</td></tr></tfoot></table></div>'+
+      '<div class="q-sum">'+
+        '<div><span>الإجمالي قبل الضريبة</span><b>'+money(T.sub)+'</b></div>'+
+        '<div><span>الضريبة (15%)</span><b>'+money(T.vat)+'</b></div>'+
+        '<div class="grand"><span>الإجمالي شامل الضريبة</span><b>'+money(T.total)+'</b></div>'+
+      '</div>'+
       (o.notes?'<div class="q-note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
       '<div class="q-note">الأسعار بالريال السعودي. العرض ساري 15 يوماً من تاريخه.</div>'+
       '<div class="q-sign"><div>توقيع المندوب</div><div>توقيع العميل</div></div>'+
@@ -759,11 +807,18 @@
     var H=function(v){return {v:v,s:1}}, N=function(v){return {v:Number(v)||0,s:2,t:'n'}}, B=function(v){return {v:v,s:3}};
     var rows=[[B(S.cfg.company||'بيت المستلزمات الطبية')],[],['رقم الطلب',o.id,'','التاريخ',dt(o.ts)],
       ['العميل',o.c,'','الهاتف',o.ph],['المندوب',o.rep||'','','الحالة',o.status],[],
-      ['م','الصنف','الكمية','سعر الوحدة','الإجمالي'].map(H)];
-    (o.items||[]).forEach(function(it,i){ rows.push([i+1,it.n,N(it.q),N(it.pr),N((it.q||0)*(it.pr||0))]) });
-    rows.push([]); rows.push(['','','','الإجمالي',N(o.total)]);
+      ['م','الصنف','الباركود','الكمية','سعر الوحدة','قبل الضريبة','الضريبة %','مبلغ الضريبة','الإجمالي'].map(H)];
+    (o.items||[]).forEach(function(it,i){
+      var t=lineTotals(it);
+      rows.push([i+1,it.n,String(it.bc||''),N(it.q),N(it.pr),N(t.net),t.rate+'%',N(t.vat),N(t.total)]);
+    });
+    var TT=orderTotals(o.items);
+    rows.push([]);
+    rows.push(['','','','','الإجمالي قبل الضريبة',N(TT.sub)]);
+    rows.push(['','','','','الضريبة (15%)',N(TT.vat)]);
+    rows.push(['','','','','الإجمالي شامل الضريبة',N(TT.total)]);
     if(o.notes){ rows.push([]); rows.push(['ملاحظات',o.notes]) }
-    var bytes=XLSXLite.buildXlsx([{name:'الطلب',widths:[6,40,10,13,14],rows:rows}]);
+    var bytes=XLSXLite.buildXlsx([{name:'الطلب',widths:[6,40,16,10,13,13,11,13,14],rows:rows}]);
     saveBlob(bytes,'order-'+o.id+'.xlsx');
   };
 
@@ -772,10 +827,23 @@
     var box=$('prodList'); if(!box) return;
     var q=($('pSearch').value||'').trim().toLowerCase();
     var list=S.products.filter(function(p){
+      if(vatOnly && vatRate(p)!==0) return false;
       if(!q) return true;
       return (p.ar||'').toLowerCase().indexOf(q)>=0||(p.en||'').toLowerCase().indexOf(q)>=0||(p.cat||'').toLowerCase().indexOf(q)>=0||(p.barcode||'').indexOf(q)>=0;
     });
-    $('prodCount').textContent=S.products.length+' منتج';
+    var exemptN=S.products.filter(function(p){ return vatRate(p)===0 }).length;
+    $('prodCount').textContent=S.products.length+' منتج · معفى: '+exemptN;
+    var vb=$('vatOnlyBtn'); if(vb) vb.classList.toggle('gold', vatOnly);
+    var sel=$('vatCat');
+    if(sel){
+      var cats={};
+      S.products.forEach(function(p){ var c=(p.cat||'').trim(); if(c) cats[c]=(cats[c]||0)+1 });
+      var cur=sel.value;
+      sel.innerHTML='<option value="">— اختر قسماً —</option>'+Object.keys(cats).sort().map(function(c){
+        return '<option value="'+esc(c)+'">'+esc(c)+' ('+cats[c]+')</option>';
+      }).join('');
+      if(cur) sel.value=cur;
+    }
     if(!list.length){ box.innerHTML='<div class="card"><div class="empty">لا توجد منتجات. اضغط "استيراد كتالوج المنتجات".</div></div>'; return }
     var card=document.createElement('div'); card.className='card';
     card.innerHTML=list.slice(0,400).map(function(p){
@@ -783,6 +851,7 @@
         (p.img?'<img src="'+esc(p.img)+'">':'<div style="width:40px"></div>')+
         '<div class="nm">'+esc(p.ar||p.en)+'<small>'+esc(p.en||'')+' · '+esc(p.cat||'')+'</small></div>'+
         '<input type="number" step="0.01" value="'+(p.price||0)+'" data-f="price">'+
+        '<button class="vatchip'+(vatRate(p)?' on':' off')+'" data-vat="1" title="ضريبة هذا الصنف">'+vatRate(p)+'%</button>'+
         '<button class="x" data-del="1">×</button></div>';
     }).join('');
     box.innerHTML=''; box.appendChild(card);
@@ -794,11 +863,34 @@
         api('saveProduct',{product:upd}).then(function(r){ if(!r.ok) throw 0; p.price=upd.price })
           .catch(function(){ toast('تعذر حفظ السعر','err'); refresh() });
       };
+      var vb=row.querySelector('[data-vat]');
+      if(vb) vb.onclick=function(){
+        var upd=JSON.parse(JSON.stringify(p));
+        upd.vat = vatRate(p) ? 0 : 15;
+        api('saveProduct',{product:upd}).then(function(r){ if(!r.ok) throw 0; p.vat=upd.vat; renderProducts(); toast('الضريبة: '+upd.vat+'%','ok') })
+          .catch(function(){ toast('تعذر حفظ الضريبة','err') });
+      };
       row.querySelector('[data-del]').onclick=function(){
         if(!confirm('حذف "'+(p.ar||p.en)+'" من الكتالوج؟')) return;
         api('deleteProduct',{id:p.id}).then(function(r){ if(!r.ok) throw 0; toast('تم حذف المنتج','ok'); refresh() }).catch(function(){ toast('تعذر الحذف','err') });
       };
     });
+  };
+
+  var vatOnly=false;
+  window.toggleVatOnly=function(){ vatOnly=!vatOnly; renderProducts(); };
+  window.setCategoryVat=function(rate){
+    var cat=($('vatCat')||{}).value||'';
+    if(!cat){ toast('اختر القسم أولاً','err'); return }
+    var list=S.products.filter(function(p){ return (p.cat||'').trim()===cat }).map(function(p){
+      var c=JSON.parse(JSON.stringify(p)); c.vat=rate; return c;
+    });
+    if(!list.length){ toast('لا توجد منتجات في هذا القسم','err'); return }
+    api('bulkProducts',{products:list}).then(function(r){
+      if(!r.ok) throw 0;
+      list.forEach(function(c){ var p=S.products.filter(function(x){return x.id===c.id})[0]; if(p) p.vat=c.vat });
+      renderProducts(); toast('تم ضبط '+list.length+' منتج على '+rate+'%','ok');
+    }).catch(function(){ toast('تعذر ضبط الضريبة','err') });
   };
 
   window.addProduct=function(){

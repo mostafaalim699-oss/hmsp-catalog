@@ -291,6 +291,10 @@
     box-shadow:0 10px 30px rgba(0,0,0,.28);transition:.25s;z-index:200}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .pnote{margin-top:12px;font-size:11px;line-height:1.7;color:#8b8577;text-align:center;border-top:1px dashed var(--line);padding-top:10px}
+  .totals.vat{display:block;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:14px}
+  .totals.vat>div{display:flex;justify-content:space-between;padding:9px 12px;font-size:12.5px;border-bottom:1px solid var(--line)}
+  .totals.vat>div:last-child{border-bottom:0}
+  .totals.vat .grand{background:#f2f6f9;font-weight:800;color:var(--teal);font-size:13.5px}
 </style>
 </head>
 <body>
@@ -376,6 +380,18 @@
       var p=function(x){return (x<10?'0':'')+x};
       return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();
     }catch(e){ return '' }
+  }
+  function vatOf(p){ return (p && p.vat!==undefined && p.vat!==null && p.vat!=='') ? (Number(p.vat)||0) : 15 }
+  function cartTotals(){
+    var sub=0, vat=0;
+    S.products.forEach(function(p){
+      var q=S.cart[p.id]; if(!q) return;
+      var net=Math.round(q*(Number(p.price)||0)*100)/100;
+      var rate=vatOf(p);
+      sub+=net; vat+=Math.round(net*rate)/100;
+    });
+    sub=Math.round(sub*100)/100; vat=Math.round(vat*100)/100;
+    return { sub:sub, vat:vat, total:Math.round((sub+vat)*100)/100 };
   }
   function money(n){
     return (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(S.cfg.currency||'ر.س');
@@ -626,7 +642,10 @@
           '<div class="ln">'+money(q*p.price)+'</div>'+
         '</div>';
       }).join('');
-      html+='<div class="totals"><span>الإجمالي</span><span>'+money(total())+'</span></div>'+
+      var TT=cartTotals();
+      html+='<div class="totals vat"><div><span>الإجمالي قبل الضريبة</span><span>'+money(TT.sub)+'</span></div>'+
+        '<div><span>الضريبة (15%)</span><span>'+money(TT.vat)+'</span></div>'+
+        '<div class="grand"><span>الإجمالي شامل الضريبة</span><span>'+money(TT.total)+'</span></div></div>'+
         '<label for="cName">الاسم *</label><input id="cName" type="text" placeholder="اسمك أو اسم المؤسسة">'+
         '<label for="cPhone">رقم الجوال *</label><input id="cPhone" type="tel" inputmode="tel" placeholder="05xxxxxxxx">'+
         '<label for="cNotes">ملاحظات (اختياري)</label><textarea id="cNotes" placeholder="عنوان التوصيل أو أي تفاصيل"></textarea>'+
