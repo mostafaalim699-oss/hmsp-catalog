@@ -537,6 +537,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     else if(p.type==='index') el.innerHTML=indexHtml(p);
     else if(p.type==='cat') el.innerHTML=catHtml(p);
     else el.innerHTML=endHtml();
+    if(p.type==='cover') setTimeout(updateInstallUI,0);
     return el;
   }
 
@@ -560,6 +561,8 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
       '<div class="cover-bottom">'+
         '<button class="start-btn" onclick="jump(1)">ابدأ تصفح الكتالوج ←</button>'+
         '<div><button class="share-btn" type="button" onclick="shareCatalog()">↗ شارك الكتالوج</button></div>'+
+        '<div><button class="share-btn" id="installBtn" type="button" style="display:none" onclick="installApp()">⤓ ثبّت على الشاشة</button></div>'+
+        '<div id="installHint" style="display:none;font-size:10.5px;opacity:.6;margin-top:8px;line-height:1.6">للتثبيت على الشاشة الرئيسية: افتح قائمة المتصفح ثم «إضافة إلى الشاشة الرئيسية»</div>'+
         '<div class="hint">اختر المنتجات والكميات، ثم أرسل طلبك</div>'+
         (S.upd?('<div class="upd">آخر تحديث للأسعار: '+dateShort(S.upd)+'</div>'):'')+
       '</div></div>';
@@ -724,6 +727,30 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     var fab=$('idxFab'), cur=S.pages[S.idx];
     if(fab) fab.classList.toggle('show', !!cur && (cur.type==='cat'||cur.type==='end'));
   }
+
+  /* ---------- install on the phone's home screen ---------- */
+  var deferredPrompt=null;
+  function isStandalone(){
+    try{
+      if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if(navigator.standalone===true) return true;
+    }catch(e){}
+    return false;
+  }
+  function updateInstallUI(){
+    var b=$('installBtn'), hint=$('installHint');
+    if(!b) return;
+    if(isStandalone()){ b.style.display='none'; if(hint) hint.style.display='none'; return }
+    if(deferredPrompt){ b.style.display=''; if(hint) hint.style.display='none'; }
+    else { b.style.display='none'; if(hint) hint.style.display=''; }
+  }
+  window.installApp=function(){
+    if(!deferredPrompt){ toast('من قائمة المتصفح: إضافة إلى الشاشة الرئيسية'); return }
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(){ deferredPrompt=null; updateInstallUI(); }).catch(function(){ deferredPrompt=null; updateInstallUI(); });
+  };
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; updateInstallUI(); });
+  window.addEventListener('appinstalled',function(){ deferredPrompt=null; updateInstallUI(); });
 
   /* ---------- in-app admin entry (long-press the logo) ---------- */
   function isAdminDevice(){ try{ return localStorage.getItem('hmsp_admin')==='1' }catch(e){ return false } }
