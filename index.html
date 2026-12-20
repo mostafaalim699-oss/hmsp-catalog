@@ -628,7 +628,10 @@
     if(big){
       var fit=function(){
         var nw=big.naturalWidth||0;
-        if(nw && nw<300) big.style.maxWidth=Math.max(200,Math.round(nw*4))+'px';
+        if(nw && nw<300){
+          var box=(big.parentNode.clientWidth||360)-40;
+          big.style.width=Math.min(box,Math.round(nw*3.2))+'px';
+        }
       };
       if(big.complete) fit(); else big.addEventListener('load',fit);
     }
