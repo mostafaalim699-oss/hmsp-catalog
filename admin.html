@@ -273,6 +273,7 @@
   };
   /* ---------- history: back closes a sheet or a tab before it leaves the admin ---------- */
   var ahSilent=false;
+  try{ if(!history.state||!history.state.hmspAdmin) history.replaceState({hmspAdmin:1,tab:'orders'},''); }catch(e){}
   function ahTab(){ return ($('productsView')&&!$('productsView').classList.contains('hidden'))?'products':'orders'; }
   function ahPush(){
     if(ahSilent) return;
