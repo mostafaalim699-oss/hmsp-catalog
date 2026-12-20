@@ -298,7 +298,7 @@
     $('productsView').classList.toggle('hidden',t!=='products');
     $('tabOrders').classList.toggle('on',t==='orders');
     $('tabProducts').classList.toggle('on',t==='products');
-    if(t==='products') renderProducts();
+    if(t==='products'){ restoreListView(); renderProducts(); }
     ahPush();
   };
   window.refresh=function(){
@@ -674,6 +674,7 @@
   };
 
   function pickBrandLogo(brand){
+    saveListState();
     var inp=document.createElement('input');
     inp.type='file'; inp.accept='image/*';
     inp.style.display='none'; document.body.appendChild(inp);
@@ -708,14 +709,44 @@
     }).catch(function(e){ toast('تعذرت الإضافة ('+e.message+')','err') });
   };
 
+  /* ---------- keep the list where he left it (scroll + view state) ---------- */
+  var LIST_KEY='hmsp_list_state', __pendingY=-1;
+  function saveListState(y){
+    try{
+      sessionStorage.setItem(LIST_KEY, JSON.stringify({
+        q:($('pSearch')&&$('pSearch').value)||'',
+        vatOnly:!!vatOnly,
+        cat:($('vatCat')&&$('vatCat').value)||'',
+        y:(y===undefined?(window.scrollY||0):y)
+      }));
+    }catch(e){}
+  }
+  function readListState(){ try{ var s=sessionStorage.getItem(LIST_KEY); return s?JSON.parse(s):null }catch(e){ return null } }
+  function applyScroll(y){ try{ requestAnimationFrame(function(){ window.scrollTo(0, y||0) }) }catch(e){} }
+  function restoreListView(){
+    var st=readListState(); if(!st) return;
+    if($('pSearch')) $('pSearch').value=st.q||'';
+    vatOnly=!!st.vatOnly;
+    var vb=$('vatOnlyBtn'); if(vb) vb.classList.toggle('gold', vatOnly);
+    if($('vatCat')&&st.cat) $('vatCat').value=st.cat;
+    __pendingY=(st.y||0);
+  }
+
   window.renderProducts=function(){
     var box=$('prodList'); if(!box) return;
+    var keepY=(__pendingY>=0)?__pendingY:(window.scrollY||0);
     var q=($('pSearch').value||'').trim().toLowerCase();
     var list=S.products.filter(function(p){
       if(vatOnly && vatRate(p)!==0) return false;
       if(!q) return true;
       return (p.ar||'').toLowerCase().indexOf(q)>=0||(p.en||'').toLowerCase().indexOf(q)>=0||(p.cat||'').toLowerCase().indexOf(q)>=0||(p.barcode||'').indexOf(q)>=0||(p.bc2||'').indexOf(q)>=0;
     });
+    if(!list.length && (q || vatOnly)){
+      q=''; if($('pSearch')) $('pSearch').value='';
+      if(vatOnly){ vatOnly=false; var vb0=$('vatOnlyBtn'); if(vb0) vb0.classList.remove('gold') }
+      keepY=0; __pendingY=-1;
+      list=S.products.slice();
+    }
     var exemptN=S.products.filter(function(p){ return vatRate(p)===0 }).length;
     $('prodCount').textContent=S.products.length+' منتج · معفى: '+exemptN;
     var vb=$('vatOnlyBtn'); if(vb) vb.classList.toggle('gold', vatOnly);
@@ -730,7 +761,7 @@
       }).join('');
       if(cur) sel.value=cur;
     }
-    if(!list.length){ box.innerHTML='<div class="card"><div class="empty">لا توجد منتجات. اضغط "استيراد كتالوج المنتجات".</div></div>'; return }
+    if(!list.length){ box.innerHTML='<div class="card"><div class="empty">لا توجد منتجات. اضغط "استيراد كتالوج المنتجات".</div></div>'; __pendingY=-1; saveListState(0); applyScroll(0); return }
     var card=document.createElement('div'); card.className='card';
     card.innerHTML=list.slice(0,400).map(function(p){
       return '<div class="prod" data-id="'+esc(p.id)+'">'+
@@ -743,6 +774,7 @@
         '<button class="x" data-del="1" title="حذف">×</button></div>';
     }).join('');
     box.innerHTML=''; box.appendChild(card);
+    __pendingY=-1; applyScroll(keepY); saveListState(keepY);
     card.querySelectorAll('.prod').forEach(function(row){
       var id=row.dataset.id, p=S.products.filter(function(x){return x.id===id})[0];
       var inp=row.querySelector('input');
@@ -834,6 +866,7 @@
   };
 
   function pickPhoto(id){
+    saveListState();
     var inp=document.createElement('input');
     inp.type='file'; inp.accept='image/*';
     inp.style.display='none'; document.body.appendChild(inp);
@@ -858,6 +891,7 @@
 
   function editProduct(id){
     var p=S.products.filter(function(x){return x.id===id})[0]; if(!p) return;
+    saveListState();
     var back=document.createElement('div');
     back.style.cssText='position:fixed;inset:0;background:rgba(11,42,85,.45);z-index:9999;display:flex;align-items:flex-end';
     var lab='display:block;font-size:12px;color:#5a6a80;margin-top:8px';
