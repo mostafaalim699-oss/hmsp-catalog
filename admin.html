@@ -185,9 +185,11 @@
         <div id="npErr" class="err hidden"></div>
       </div>
       <div class="card" id="brandCard">
-        <b style="font-size:13.5px">شعارات الماركات</b>
-        <div class="ord-when" style="margin:4px 0 8px">اضغط على الماركة لترفع شعارها. الشعار الناقص يظهر باسم الماركة في الفهرس.</div>
+        <b style="font-size:13.5px">الماركات</b>
+        <div class="ord-when" style="margin:4px 0 8px">اضغط على أي ماركة لترفع شعارها أو تغيّره. الماركة الناقصة شعارها تظهر باسمها في الفهرس.</div>
         <div id="brandBox" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+        <div class="grid2" style="margin-top:10px"><div><label>ماركة جديدة</label><input id="brandName" placeholder="اسم الماركة"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn ghost small" style="width:100%" onclick="addBrandUI()">إضافة ماركة</button></div></div>
       </div>
       <div id="prodList"></div>
     </section>
@@ -834,7 +836,11 @@
     var box=$('brandBox'); if(!box) return;
     var cats={}, order=[];
     S.products.forEach(function(p){ var c=(p.cat||'').trim(); if(!c) return; if(!cats[c]){cats[c]=0;order.push(c)} cats[c]++ });
-    var logos=S.brands||{};
+    (Object.prototype.toString.call(S.brands)==='[object Array]'?S.brands:[]).forEach(function(b){ if(b&&b.n&&!cats[b.n]){cats[b.n]=0;order.push(b.n)} });
+    var logos={};
+    (Object.prototype.toString.call(S.brands)==='[object Array]'?S.brands:[]).forEach(function(b){ if(b&&b.n) logos[b.n]=b.logo||'' });
+    (S.brands&&!Array.isArray(S.brands)?S.brands:{}).nada;
+    Object.keys(S.brands&&!Array.isArray(S.brands)?S.brands:{}).forEach(function(k){ logos[k]=S.brands[k] });
     box.innerHTML=order.map(function(c){
       var lg=logos[c]||'';
       return '<button class="brandtile" data-brand="'+esc(c)+'" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px;border:1px solid #e3e9f2;border-radius:12px;background:#fff;font:inherit;cursor:pointer">'+
@@ -862,13 +868,26 @@
         return api('uploadBrandLogo',{brand:brand,data:b64});
       }).then(function(r){
         if(!r||!r.ok) throw new Error((r&&r.error)||'fail');
-        S.brands=S.brands||{}; S.brands[brand]=r.url;
+        if(Object.prototype.toString.call(S.brands)!=='[object Array]') S.brands=[];
+        var found=false;
+        for(var i=0;i<S.brands.length;i++){ if(S.brands[i]&&S.brands[i].n===brand){ S.brands[i].logo=r.url; found=true } }
+        if(!found) S.brands.push({n:brand,logo:r.url});
         renderBrands(); toast('تم حفظ شعار '+brand+' ✓','ok');
       }).catch(function(e){ toast('تعذر رفع الشعار ('+e.message+')','err') });
     };
     inp.click();
   }
   window.pickBrandLogo=pickBrandLogo;
+
+  window.addBrandUI=function(){
+    var el=$('brandName'); var name=(el&&el.value||'').trim();
+    if(!name){ toast('اكتب اسم الماركة','err'); return }
+    api('addBrand',{name:name}).then(function(r){
+      if(!r||!r.ok) throw new Error((r&&r.error)||'fail');
+      S.brands=r.brands||S.brands; el.value=''; renderBrands();
+      toast('تمت إضافة الماركة — اضغط عليها لرفع شعارها','ok');
+    }).catch(function(e){ toast('تعذرت الإضافة ('+e.message+')','err') });
+  };
 
   window.renderProducts=function(){
     var box=$('prodList'); if(!box) return;
