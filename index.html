@@ -853,7 +853,12 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   }
   function histPush(){
     if(histSilent) return;
-    try{ history.pushState({hmsp:1,i:S.idx,ov:histOverlay(),pid:window.__openProdId||null},''); }catch(e){}
+    try{
+      var cur=history.state||{};
+      /* remember the page we are leaving, so back returns to that page and not the cover */
+      if(!cur.ov) history.replaceState({hmsp:1,i:S.idx,ov:'',pid:null},'');
+      history.pushState({hmsp:1,i:S.idx,ov:histOverlay(),pid:window.__openProdId||null},'');
+    }catch(e){}
   }
   function histPop(){
     if(histSilent) return;
