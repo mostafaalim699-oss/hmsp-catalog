@@ -838,7 +838,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     stage.appendChild(el);
     S.idx=i; paintNav(); fillImages();
     document.body.classList.toggle('on-cover', !!(S.pages[S.idx] && S.pages[S.idx].type==='cover'));
-    histPush();
+    histMarkPage();
   }
   window.jump=goTo;
 
@@ -850,6 +850,10 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     if($('searchWrap')&&$('searchWrap').classList.contains('open')) return 'search';
     if($('cartSheet')&&$('cartSheet').classList.contains('open')) return 'cart';
     return '';
+  }
+  function histMarkPage(){
+    if(histSilent) return;
+    try{ if(!(history.state&&history.state.ov)) history.replaceState({hmsp:1,i:S.idx,ov:'',pid:null},''); }catch(e){}
   }
   function histPush(){
     if(histSilent) return;
