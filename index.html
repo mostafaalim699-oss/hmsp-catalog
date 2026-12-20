@@ -624,6 +624,14 @@
           '</div>'+
         '</div>'+
       '</div>';
+    var big=$('prodPanel').querySelector('.pbig img');
+    if(big){
+      var fit=function(){
+        var nw=big.naturalWidth||0;
+        if(nw && nw<300) big.style.maxWidth=Math.max(200,Math.round(nw*4))+'px';
+      };
+      if(big.complete) fit(); else big.addEventListener('load',fit);
+    }
     $('prodSheet').classList.add('open');
     document.body.style.overflow='hidden';
     prodOpen=true;
