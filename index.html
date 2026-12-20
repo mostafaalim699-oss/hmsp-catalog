@@ -391,8 +391,7 @@
   </div>
 </div>
 
-<script>window.API_URL = "https://script.google.com/macros/s/AKfycbxW_QObbQRvfBWvWMI7psO_-ufMy9jcBqMhGTWX9crwQXAS0W13wrnFPicEipeH85u0/exec";
-</script>
+<script src="cfg.js"></script>
 <script>/* fallback: never let a missing cfg.js break the catalog */
 window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObbQRvfBWvWMI7psO_-ufMy9jcBqMhGTWX9crwQXAS0W13wrnFPicEipeH85u0/exec";</script>
 <script>
@@ -459,7 +458,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   function indexProducts(list){
     for(var i=0;i<list.length;i++){
       var p=list[i];
-      p._s=norm([p.ar||'',p.en||'',p.barcode||'',p.cat||''].join(' '));
+      p._s=norm([p.ar||'',p.en||'',p.barcode||'',p.bc2||'',p.cat||''].join(' '));
     }
   }
 
@@ -667,6 +666,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
         '<p class="pnm">'+esc(p.ar||p.en)+'</p>'+
         (p.en? '<p class="pen">'+esc(p.en)+'</p>' : '')+
         (p.barcode? '<div class="prow"><span>الباركود</span><b class="bc">'+esc(p.barcode)+'</b></div>' : '')+
+        (p.bc2? '<div class="prow"><span>باركود إضافي</span><b class="bc">'+esc(p.bc2)+'</b></div>' : '')+
         (p.pack? '<div class="prow"><span>الكرتونة</span><b>'+esc(p.pack)+' وحدة</b></div>' : '')+
         '<div class="prow"><span>السعر قبل الضريبة</span><b class="pprice">'+money(p.price)+'</b></div>'+
         '<div class="pbuy">'+qtyWidget(p.id, S.cart[p.id]||0)+
@@ -934,7 +934,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     var res=S.products.filter(function(p){
       if(brandFilter && (p.cat||'').trim()!==brandFilter) return false;
       if(!toks.length) return true;
-      var hay=p._s||norm([p.ar||'',p.en||'',p.barcode||'',p.cat||''].join(' '));
+      var hay=p._s||norm([p.ar||'',p.en||'',p.barcode||'',p.bc2||'',p.cat||''].join(' '));
       for(var i=0;i<toks.length;i++){ if(hay.indexOf(toks[i])<0) return false }
       return true;
     });
@@ -1051,6 +1051,5 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   }
 })();
 </script>
-<script src="images.js?v=5" onload="window.fillImages&&window.fillImages()"></script>
 </body>
 </html>
