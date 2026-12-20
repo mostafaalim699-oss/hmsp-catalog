@@ -508,7 +508,8 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
       if(!seen[c]){seen[c]=[];cats.push(c)}
       seen[c].push(p);
     });
-    S.pages=[{type:'index',cats:cats,map:seen}];
+    S.pages=[{type:'cover'}];
+    S.pages.push({type:'index',cats:cats,map:seen});
     cats.forEach(function(c){ S.pages.push({type:'cat',cat:c,items:seen[c]}) });
     S.pages.push({type:'end'});
   }
@@ -561,20 +562,33 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
            '<div class="brands">'+chips+'</div>';
   }
 
+  function brandList(){
+    var b=S.brands;
+    if(!b) return [];
+    if(Object.prototype.toString.call(b)==='[object Array]') return b;
+    return Object.keys(b).map(function(k){ return {n:k,logo:b[k]} });
+  }
   function brandLogo(c){
-    var m=S.brands||{};
-    return m[c]||m[c.toLowerCase()]||'';
+    var l=brandList();
+    for(var i=0;i<l.length;i++){ if(l[i] && l[i].n===c) return l[i].logo||'' }
+    return '';
+  }
+  function indexCats(p){
+    var out=p.cats.slice();
+    brandList().forEach(function(b){ if(b && b.n && out.indexOf(b.n)<0) out.push(b.n) });
+    return out;
   }
   function indexHtml(p){
-    var items=p.cats.map(function(c){
+    var cats=indexCats(p);
+    var items=cats.map(function(c){
       var i=S.pages.findIndex(function(x){return x.type==='cat'&&x.cat===c});
       var lg=brandLogo(c);
       return '<div class="idx-item" onclick="jump('+i+')">'+
         (lg?'<div class="lg"><img src="'+esc(lg)+'" alt="" loading="lazy" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'lgph\');this.parentNode.textContent=\''+esc(c).replace(/'/g,'')+'\'"></div>'
            :'<div class="lgph">'+esc(c)+'</div>')+
-        '<b>'+esc(c)+'</b><span>'+p.map[c].length+' صنف</span></div>';
+        '<b>'+esc(c)+'</b><span>'+((p.map[c]||[]).length||'جديد')+(p.map[c]&&p.map[c].length?' صنف':'')+'</span></div>';
     }).join('');
-    return '<div class="page-head"><h2>الفهرس</h2><span class="cnt">'+p.cats.length+' ماركة</span>'+
+    return '<div class="page-head"><h2>الفهرس</h2><span class="cnt">'+cats.length+' ماركة</span>'+
       '<button class="icon-btn" style="width:30px;height:30px;font-size:13px" onclick="shareCatalog()" aria-label="مشاركة">↗</button></div>'+
       '<div class="page-body"><div class="idx-grid">'+items+'</div></div>';
   }
@@ -881,7 +895,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     var el=renderPage(0);
     stage.appendChild(el);
     S.idx=0; paintNav(); updateCartUI(); fillImages();
-    document.body.classList.toggle('on-cover', false);
+    document.body.classList.toggle('on-cover', true);
     enableSwipe(stage);
   }
 
