@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a55">
+<meta name="robots" content="noindex,nofollow">
+<title>طلبك — بيت المستلزمات الطبية</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --navy:#0b2a55; --navy-2:#14407a; --gold:#c9a227; --green:#2f9e58;
+    --ink:#1f2a2e; --muted:#6b7a80; --line:#e4e0d5; --paper:#fbf9f4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI","Tahoma",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    background:#eef1f4;color:var(--ink);-webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:14px 12px 40px}
+  .card{background:#fff;border-radius:18px;box-shadow:0 8px 30px rgba(11,42,85,.08);overflow:hidden}
+  .head{
+    background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;
+    padding:18px 18px 16px;display:flex;align-items:center;gap:12px
+  }
+  .head img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:12px;padding:4px}
+  .head h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.2px}
+  .head p{margin:3px 0 0;font-size:11.5px;opacity:.8}
+  .body{padding:16px 16px 20px}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12.5px;color:var(--muted);margin-bottom:14px}
+  .meta b{color:var(--ink);font-weight:700}
+  .pill{display:inline-block;background:#eef4f2;color:var(--navy);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
+  th{background:#f2f6f9;color:var(--navy);font-size:11.5px;font-weight:700;padding:9px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+  td{padding:9px 8px;border-bottom:1px solid #f0eee7;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  .num{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .nm{line-height:1.5}
+  .pack{display:block;font-size:10.5px;color:#95a0a6;margin-top:2px}
+  .total{
+    display:flex;justify-content:space-between;align-items:center;margin-top:12px;
+    background:#f7faf9;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:800;color:var(--navy)
+  }
+  .total span:last-child{font-size:19px}
+  .note{margin-top:12px;font-size:12px;color:var(--muted);line-height:1.8;white-space:pre-wrap}
+  .note b{color:var(--ink)}
+  .rep{margin-top:14px;font-size:12.5px;color:var(--muted)}
+  .rep b{color:var(--ink)}
+  .actions{display:flex;gap:10px;margin-top:18px}
+  .btn{
+    flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:0;border-radius:12px;padding:13px 16px;font-size:14.5px;font-weight:800;
+    font-family:inherit;cursor:pointer;text-decoration:none
+  }
+  .btn.primary{background:var(--gold);color:#1d1503;box-shadow:0 8px 20px rgba(201,162,39,.3)}
+  .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+  .foot{text-align:center;color:#8b98a0;font-size:11px;margin-top:18px;line-height:1.8}
+  .state{padding:40px 20px;text-align:center;color:var(--muted);font-size:14px}
+  .state b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+  @media print{
+    @page{size:A4;margin:12mm}
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .card{box-shadow:none;border-radius:0}
+    .head{background:#fff;color:var(--navy);border-bottom:2px solid var(--navy);padding:0 0 12px}
+    .head img{width:52px;height:52px}
+    .head p{color:var(--muted);opacity:1}
+    .no-print{display:none!important}
+    .tblwrap{overflow:visible;border:0}
+    table{font-size:11.5px}
+    th{background:#eef2f6}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="head">
+      <img src="logo.png" alt="">
+      <div>
+        <h1>بيت المستلزمات الطبية</h1>
+        <p>BEIT AL-MOSTALZAMAT AL-TEBBEYA</p>
+      </div>
+    </div>
+    <div class="body" id="app">
+      <div class="state">جاري تحميل الطلب…</div>
+    </div>
+  </div>
+  <div class="foot">هذه الصفحة خاصة بطلبك — يمكنك حفظها وفتحها في أي وقت من نفس الرابط.</div>
+</div>
+
+<script>
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbxW_QObbQRvfBWvWMI7psO_-ufMy9jcBqMhGTWX9crwQXAS0W13wrnFPicEipeH85u0/exec';
+  var app = document.getElementById('app');
+  var token = (new URLSearchParams(location.search).get('t') || '').replace(/[^a-zA-Z0-9]/g,'');
+
+  function esc(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function money(n, cur){
+    var v = Math.round((Number(n)||0)*100)/100;
+    return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(cur||'ر.س');
+  }
+  function dateAr(iso){
+    try{
+      var d = new Date(iso);
+      if(isNaN(d)) return '';
+      var p = function(x){ return (x<10?'0':'')+x };
+      return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();
+    }catch(e){ return ''; }
+  }
+  function fail(msg){
+    app.innerHTML = '<div class="state"><b>'+esc(msg)+'</b>تأكد من الرابط، أو تواصل معنا لنرسل لك رابط طلبك مرة أخرى.</div>';
+  }
+  function render(o){
+    var cur = (o.company && o.company.currency) || 'ر.س';
+    var rows = (o.items||[]).map(function(it,i){
+      var q = Number(it.q)||0, pr = Number(it.pr)||0;
+      return '<tr>'+
+        '<td class="num">'+(i+1)+'</td>'+
+        '<td class="nm">'+esc(it.n||'')+(it.pk?'<span class="pack">الكرتونة: '+esc(it.pk)+' وحدة</span>':'')+'</td>'+
+        '<td class="num">'+q+'</td>'+
+        '<td class="num">'+money(pr,cur)+'</td>'+
+        '<td class="num">'+money(q*pr,cur)+'</td>'+
+      '</tr>';
+    }).join('');
+
+    app.innerHTML =
+      '<div class="meta">'+
+        '<div>رقم الطلب: <b>'+esc(o.id)+'</b></div>'+
+        '<div>التاريخ: <b>'+esc(dateAr(o.ts))+'</b></div>'+
+        '<div>السادة: <b>'+esc(o.c)+'</b></div>'+
+        '<div>الهاتف: <b>'+esc(o.ph)+'</b></div>'+
+        '<div style="grid-column:1/-1"><span class="pill">'+esc(o.status||'جديد')+'</span></div>'+
+      '</div>'+
+      '<div class="tblwrap"><table><thead><tr>'+
+        '<th style="width:26px">م</th><th>الصنف</th><th style="width:52px">الكمية</th>'+
+        '<th style="width:92px">سعر الوحدة</th><th style="width:96px">الإجمالي</th>'+
+      '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div class="total"><span>الإجمالي</span><span>'+money(o.total,cur)+'</span></div>'+
+      (o.notes?'<div class="note"><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
+      (o.rep?'<div class="rep">المندوب: <b>'+esc(o.rep)+'</b></div>':'')+
+      '<div class="note">الأسعار بالريال السعودي. لأي استفسار أو تعديل تواصل مع مندوبنا.</div>'+
+      '<div class="actions no-print">'+
+        '<button class="btn primary" type="button" onclick="window.print()">طباعة / PDF</button>'+
+        '<a class="btn ghost" href="./">تصفح الكتالوج</a>'+
+      '</div>';
+  }
+
+  if(!token){ fail('رابط غير صالح'); return; }
+
+  fetch(API,{
+    method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'publicOrder',t:token}),redirect:'follow'
+  }).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(j){
+      if(!j || !j.ok || !j.order) return fail('لم نجد هذا الطلب');
+      render(j.order);
+    })
+    .catch(function(){ fail('تعذر تحميل الطلب'); });
+})();
+</script>
+</body>
+</html>

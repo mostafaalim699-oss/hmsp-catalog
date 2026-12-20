@@ -508,13 +508,82 @@
           '<button class="btn small" data-a="open">فتح / تعديل</button>'+
           '<button class="btn ghost small" data-a="quote">عرض سعر</button>'+
           '<button class="btn ghost small" data-a="xls">Excel</button>'+
+          '<button class="btn small" data-a="wa" style="background:#25d366;color:#0b3d20">واتساب</button>'+
+          '<button class="btn ghost small" data-a="copy">نسخ الرسالة</button>'+
         '</div>';
       c.querySelector('[data-a=open]').onclick=function(){openOrder(o.id)};
       c.querySelector('[data-a=quote]').onclick=function(){openQuote(o.id)};
       c.querySelector('[data-a=xls]').onclick=function(){exportOne(o.id)};
+      c.querySelector('[data-a=wa]').onclick=function(){sendWhatsApp(o.id)};
+      c.querySelector('[data-a=copy]').onclick=function(){copyOrderMessage(o.id)};
       box.appendChild(c);
     });
   }
+
+  /* ---------- customer order link + whatsapp hand-off ---------- */
+  var ORDER_BASE = 'https://mostafaalim699-oss.github.io/hmsp-catalog/order.html?t=';
+
+  function copyText(text, okMsg){
+    var done = function(){ toast(okMsg || 'تم النسخ', 'ok') };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ legacyCopy(text); done(); });
+    } else { legacyCopy(text); done(); }
+  }
+  function legacyCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy') } catch(e) {}
+    document.body.removeChild(ta);
+  }
+
+  function tokenFor(o){
+    if(o.tok) return Promise.resolve(o.tok);
+    return api('orderLink', { id: o.id }).then(function(r){
+      if(r && r.ok && r.tok){ o.tok = r.tok; return r.tok }
+      throw new Error('tok');
+    });
+  }
+
+  function waNumber(ph){
+    var d = String(ph || '').replace(/[^0-9]/g, '');
+    if(d.indexOf('00') === 0) d = d.slice(2);
+    if(d.charAt(0) === '0') d = '966' + d.slice(1);
+    else if(d.length === 9 && d.charAt(0) === '5') d = '966' + d;
+    return d;
+  }
+
+  function orderMessage(o, url){
+    var lines = [
+      'مرحباً ' + o.c + '،',
+      'شكراً لطلبكم من بيت المستلزمات الطبية.',
+      '',
+      'رقم الطلب: ' + o.id,
+      'الإجمالي: ' + money(o.total)
+    ];
+    if(o.rep) lines.push('المندوب: ' + o.rep);
+    lines.push('تفاصيل الطلب: ' + url);
+    return lines.join('\n');
+  }
+
+  window.sendWhatsApp = function(id){
+    var o = findOrder(id); if(!o) return;
+    tokenFor(o).then(function(t){
+      var url = ORDER_BASE + t;
+      var msg = orderMessage(o, url);
+      var num = waNumber(o.ph);
+      if(!num){ toast('رقم الهاتف غير صالح', 'err'); return }
+      location.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+    }).catch(function(){ toast('تعذر تجهيز رابط الطلب', 'err') });
+  };
+
+  window.copyOrderMessage = function(id){
+    var o = findOrder(id); if(!o) return;
+    tokenFor(o).then(function(t){
+      copyText(orderMessage(o, ORDER_BASE + t), 'تم نسخ رسالة الواتساب');
+    }).catch(function(){ toast('تعذر تجهيز رابط الطلب', 'err') });
+  };
 
   function findOrder(id){ for(var i=0;i<S.orders.length;i++) if(S.orders[i].id===id) return S.orders[i]; return null }
   function totalOf(items){ var t=0;(items||[]).forEach(function(i){t+=(Number(i.q)||0)*(Number(i.pr)||0)}); return Math.round(t*100)/100 }

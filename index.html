@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="كتالوج HMSP">
 <style>
   :root{
     --ink:#0f1d33; --ink-soft:#44576e; --cream:#f3f6fb; --paper:#fdfeff;
@@ -268,6 +274,22 @@
   .thumb{position:relative;cursor:zoom-in}
   .thumb .zoom{position:absolute;top:5px;inset-inline-start:5px;width:19px;height:19px;border-radius:50%;
     background:rgba(11,42,85,.8);color:#fff;font-size:11px;line-height:19px;text-align:center;pointer-events:none}
+
+  /* ---------- brand chips & share ---------- */
+  .chips{display:flex;gap:7px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink-soft);border-radius:999px;
+    padding:6px 12px;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .res-count{padding:9px 14px 4px;font-size:11.5px;color:#8b98a0}
+  .share-btn{display:inline-flex;align-items:center;gap:7px;margin-top:12px;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:8px 16px;font-size:12.5px;
+    font-weight:700;font-family:inherit;cursor:pointer;backdrop-filter:blur(2px)}
+  .share-btn:active{transform:scale(.97)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+    background:#0b2a55;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;
+    box-shadow:0 10px 30px rgba(0,0,0,.28);transition:.25s;z-index:200}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -313,12 +335,15 @@
   <div class="panel prod" id="prodPanel"></div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <div class="search-wrap" id="searchWrap">
   <div class="search-box">
     <div class="top">
       <input id="q" type="text" placeholder="ابحث بالاسم أو الباركود..." oninput="renderSearch()">
       <button class="btn ghost" onclick="closeSearch()">إلغاء</button>
     </div>
+    <div class="chips" id="searchChips"></div>
     <div class="search-res" id="searchRes"></div>
   </div>
 </div>
@@ -352,6 +377,60 @@
     return fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body,redirect:'follow'})
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
   }
+
+  /* ---------- text normalisation (Arabic-aware search) ---------- */
+  var AR_DIAC = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+  function norm(s){
+    s = String(s==null?'':s).toLowerCase();
+    s = s.replace(AR_DIAC,'');
+    s = s.replace(/[\u0622\u0623\u0625\u0627\u0671]/g,'\u0627');
+    s = s.replace(/\u0629/g,'\u0647');
+    s = s.replace(/[\u0649\u064A\u0626]/g,'\u064A');
+    s = s.replace(/\u0624/g,'\u0648');
+    s = s.replace(/[\u0660-\u0669]/g,function(d){ return String.fromCharCode(d.charCodeAt(0)-0x0660) });
+    s = s.replace(/[\u06F0-\u06F9]/g,function(d){ return String.fromCharCode(d.charCodeAt(0)-0x06F0) });
+    s = s.replace(/[\u200B-\u200F\uFEFF]/g,'');
+    return s.replace(/\s+/g,' ').trim();
+  }
+  function indexProducts(list){
+    for(var i=0;i<list.length;i++){
+      var p=list[i];
+      p._s=norm([p.ar||'',p.en||'',p.barcode||'',p.cat||''].join(' '));
+    }
+  }
+
+  /* ---------- toast + share ---------- */
+  var toastT=null;
+  function toast(msg){
+    var t=$('toast'); if(!t) return;
+    t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastT);
+    toastT=setTimeout(function(){ t.classList.remove('show') },2200);
+  }
+  window.toast=toast;
+  function legacyCopy(text){
+    var ta=document.createElement('textarea');
+    ta.value=text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy') }catch(e){}
+    document.body.removeChild(ta);
+  }
+  function copyText(text, okMsg){
+    var done=function(){ toast(okMsg||'تم النسخ') };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ legacyCopy(text); done(); });
+    } else { legacyCopy(text); done(); }
+  }
+  window.copyText=copyText;
+  window.shareCatalog=function(){
+    var url=location.origin+location.pathname;
+    var data={title:'كتالوج بيت المستلزمات الطبية', text:'كتالوج المنتجات والأسعار — بيت المستلزمات الطبية', url:url};
+    if(navigator.share){
+      navigator.share(data).catch(function(){});
+      return;
+    }
+    copyText(url,'تم نسخ رابط الكتالوج');
+  };
 
   /* ---------- cart ---------- */
   function loadCart(){ try{ S.cart=JSON.parse(localStorage.getItem('hmsp_cart')||'{}')||{} }catch(e){ S.cart={} } }
@@ -415,6 +494,7 @@
       '<div class="cover-mid">'+coverCollage()+'</div>'+
       '<div class="cover-bottom">'+
         '<button class="start-btn" onclick="go(1)">ابدأ تصفح الكتالوج ←</button>'+
+        '<div><button class="share-btn" type="button" onclick="shareCatalog()">↗ شارك الكتالوج</button></div>'+
         '<div class="hint">اختر المنتجات والكميات، ثم أرسل طلبك</div>'+
       '</div></div>';
   }
@@ -576,93 +656,65 @@
 
   /* ---------- search ---------- */
   window.openSearch=function(){ $('searchWrap').classList.add('open'); renderSearch(); setTimeout(function(){$('q').focus()},60) };
-  window.closeSearch=function(){ $('searchWrap').classList.remove('open'); $('q').value='' };
+  window.closeSearch=function(){ $('searchWrap').classList.remove('open'); $('q').value=''; brandFilter=''; };
+
+  var brandFilter='';
+  function brandsList(){
+    var m={};
+    S.products.forEach(function(p){ var c=(p.cat||'').trim(); if(!c) return; m[c]=(m[c]||0)+1 });
+    return Object.keys(m).map(function(c){ return {c:c,n:m[c]} }).sort(function(a,b){ return b.n-a.n });
+  }
+  window.setBrand=function(c){
+    brandFilter=(brandFilter===c)?'':c;
+    renderSearch();
+  };
+  function paintChips(){
+    var all=S.products.length;
+    var chips='<button class="chip'+(brandFilter?'':' on')+'" type="button" data-c="">الكل <span style="opacity:.6">'+all+'</span></button>';
+    brandsList().slice(0,16).forEach(function(x){
+      chips+='<button class="chip'+(brandFilter===x.c?' on':'')+'" type="button" data-c="'+esc(x.c)+'">'+esc(x.c)+' <span style="opacity:.6">'+x.n+'</span></button>';
+    });
+    var box=$('searchChips');
+    if(!box) return;
+    box.innerHTML=chips;
+    if(!box.dataset.bound){
+      box.dataset.bound='1';
+      box.addEventListener('click',function(e){
+        var b=e.target.closest?e.target.closest('.chip'):null;
+        if(!b) return;
+        setBrand(b.getAttribute('data-c')||'');
+      });
+    }
+  }
   window.renderSearch=function(){
-    var q=($('q').value||'').trim().toLowerCase();
+    var raw=($('q').value||'').trim();
+    var nq=norm(raw);
+    var toks=nq?nq.split(' '):[];
     var res=S.products.filter(function(p){
-      if(!q) return true;
-      return (p.ar||'').toLowerCase().indexOf(q)>=0 || (p.en||'').toLowerCase().indexOf(q)>=0 ||
-             (p.barcode||'').indexOf(q)>=0 || (p.cat||'').toLowerCase().indexOf(q)>=0;
-    }).slice(0,60);
-    $('searchRes').innerHTML = res.length
+      if(brandFilter && (p.cat||'').trim()!==brandFilter) return false;
+      if(!toks.length) return true;
+      var hay=p._s||norm([p.ar||'',p.en||'',p.barcode||'',p.cat||''].join(' '));
+      for(var i=0;i<toks.length;i++){ if(hay.indexOf(toks[i])<0) return false }
+      return true;
+    });
+    paintChips();
+    var total=res.length;
+    res=res.slice(0,60);
+    var head='<div class="res-count">'+(nq?('نتائج البحث: <b>'+total+'</b>'):('المنتجات: <b>'+total+'</b>'))+(brandFilter?(' · '+esc(brandFilter)):'')+'</div>';
+    $('searchRes').innerHTML = head + (res.length
       ? res.map(function(p){
           var qt=S.cart[p.id]||0;
           return '<div class="row" onclick="openProduct(\''+p.id+'\')">'+
-            (imgOf(p)?'<img '+((p.img)?('src="'+esc(p.img)+'"'):('data-pid="'+esc(p.id)+'"'))+' alt="">':'<div style="width:44px"></div>')+
+            (imgOf(p)?'<img '+((p.img)?('src="'+esc(p.img)+'"'):('data-pid="'+esc(p.id)+'"'))+' alt="" loading="lazy">':'<div style="width:44px"></div>')+
             '<div class="t">'+esc(p.ar||p.en)+'<small>'+esc(p.cat||'')+' · '+money(p.price)+'</small></div>'+
             (qt>0
               ? '<div class="stepper"><button onclick="event.stopPropagation();setQty(\''+p.id+'\','+(qt-1)+')">−</button><span>'+qt+'</span><button onclick="event.stopPropagation();setQty(\''+p.id+'\','+(qt+1)+')">+</button></div>'
               : '<button class="add" onclick="event.stopPropagation();setQty(\''+p.id+'\',1)">أضف</button>')+
           '</div>';
         }).join('')
-      : '<div style="text-align:center;color:#8b8577;padding:30px 0">لا توجد نتائج</div>';
+      : '<div style="text-align:center;color:#8b8577;padding:30px 0">لا توجد نتائج</div>');
+    fillImages();
   };
-
-  /* ---------- product detail ---------- */
-  var prodId=null, prodOpen=false;
-  function openProduct(id){
-    var x=S.products.filter(function(p){return p.id===id})[0];
-    if(!x) return;
-    prodId=id;
-    var q=S.cart[id]||0;
-    var src=imgOf(x);
-    $('prodPanel').innerHTML=
-      '<button class="pclose" type="button" aria-label="إغلاق" onclick="closeProduct()">✕</button>'+
-      '<div class="pbig">'+(src?'<img src="'+esc(src)+'" alt="">':'<div class="ph">لا توجد صورة لهذا الصنف</div>')+'</div>'+
-      '<div class="pbody">'+
-        '<p class="pnm">'+esc(x.ar||x.en)+'</p>'+
-        (x.en?'<p class="pen">'+esc(x.en)+'</p>':'')+
-        '<div class="prow"><span>السعر</span><span class="pprice">'+money(x.price)+'</span></div>'+
-        (x.barcode?'<div class="prow"><span>الباركود</span><span class="bc">'+esc(x.barcode)+'</span></div>':'')+
-        (x.pack?'<div class="prow"><span>الكرتونة</span><b>'+esc(x.pack)+' وحدة</b></div>':'')+
-        '<div class="pbuy">'+
-          '<button class="start-btn padd" type="button" onclick="addFromProduct()">أضف إلى السلة</button>'+
-          '<div class="qty">'+
-            '<button type="button" onclick="stepQty(\''+x.id+'\',-1);syncProdQty()">−</button>'+
-            '<input type="number" inputmode="numeric" min="0" max="999" value="'+q+'" onchange="setQty(\''+x.id+'\',this.value)">'+
-            '<button type="button" onclick="stepQty(\''+x.id+'\',1);syncProdQty()">+</button>'+
-          '</div>'+
-        '</div>'+
-      '</div>';
-    var big=$('prodPanel').querySelector('.pbig img');
-    if(big){
-      var fit=function(){
-        var nw=big.naturalWidth||0;
-        if(nw && nw<300){
-          var box=(big.parentNode.clientWidth||360)-40;
-          big.style.width=Math.min(box,Math.round(nw*3.2))+'px';
-        }
-      };
-      if(big.complete) fit(); else big.addEventListener('load',fit);
-    }
-    $('prodSheet').classList.add('open');
-    document.body.style.overflow='hidden';
-    prodOpen=true;
-    try{ history.pushState({prod:1},''); }catch(e){}
-  }
-  window.openProduct=openProduct;
-  window.closeProduct=function(fromPop){
-    if(!prodOpen && !$('prodSheet').classList.contains('open')) return;
-    $('prodSheet').classList.remove('open');
-    document.body.style.overflow='';
-    if(prodOpen && !fromPop){ prodOpen=false; try{ history.back(); }catch(e){} }
-    else { prodOpen=false; }
-  };
-  window.syncProdQty=function(){
-    var i=document.querySelector('#prodPanel .qty input');
-    if(i && prodId) i.value=S.cart[prodId]||0;
-  };
-  window.addFromProduct=function(){
-    if(!prodId) return;
-    setQty(prodId,(S.cart[prodId]||0)+1);
-    window.syncProdQty();
-    var b=document.querySelector('#prodPanel .padd');
-    if(b){ b.classList.add('ok'); b.textContent='تمت الإضافة ✓';
-      setTimeout(function(){ b.classList.remove('ok'); b.textContent='أضف إلى السلة'; },1200); }
-  };
-  $('prodSheet').addEventListener('click',function(e){ if(e.target===this) closeProduct(); });
-  window.addEventListener('popstate',function(){ if(prodOpen) closeProduct(true); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&prodOpen) closeProduct(); });
 
   /* ---------- boot ---------- */
   function boot(){
@@ -672,10 +724,11 @@
     api('catalog').then(function(res){
       if(!res.ok||!res.products||!res.products.length) throw new Error('empty');
       S.products=res.products; if(res.cfg) S.cfg=res.cfg;
+      indexProducts(S.products);
       start();
     }).catch(function(){
       fetch('products.json').then(function(r){return r.json()}).then(function(list){
-        S.products=list; start();
+        S.products=list; indexProducts(S.products); start();
       }).catch(function(){
         stage.innerHTML='<div class="page" data-state="in" style="display:grid;place-items:center;color:#8b8577;font-size:14px;text-align:center;padding:20px">تعذر تحميل الكتالوج.<br>تأكد من الاتصال وحاول مرة أخرى.</div>';
       });
@@ -709,8 +762,13 @@
   }
 
   boot();
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
 })();
 </script>
-<script src="images.js?v=3" onload="window.fillImages&&window.fillImages()"></script>
+<script src="images.js?v=4" onload="window.fillImages&&window.fillImages()"></script>
 </body>
 </html>
