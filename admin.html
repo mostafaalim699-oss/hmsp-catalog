@@ -122,7 +122,9 @@
   .q-vatc span{display:block;font-size:9.5px;color:#7b8794}
   .vatchip{width:38px;height:26px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#0d7a52;font-size:10.5px;font-weight:800;cursor:pointer;flex:0 0 auto}
   .vatchip.off{background:#fbe9e6;color:#a5321f;border-color:#f0c9c1}
-</style>
+.prod .thumb{width:40px;height:40px;min-width:40px;border:1px solid #e3e9f2;background:#f7f9fc;border-radius:8px;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .prod .thumb img{width:100%;height:100%;object-fit:contain}
+  </style>
 </head>
 <body>
 
@@ -181,6 +183,11 @@
         <div class="grid2"><div><label>الوحدة / العبوة</label><input id="npUnit"></div><div><label>عدد الكرتونة</label><input id="npPack"></div></div>
         <button class="btn" id="addProdBtn" style="margin-top:10px;width:100%" onclick="addProduct()">إضافة</button>
         <div id="npErr" class="err hidden"></div>
+      </div>
+      <div class="card" id="brandCard">
+        <b style="font-size:13.5px">شعارات الماركات</b>
+        <div class="ord-when" style="margin:4px 0 8px">اضغط على الماركة لترفع شعارها. الشعار الناقص يظهر باسم الماركة في الفهرس.</div>
+        <div id="brandBox" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
       </div>
       <div id="prodList"></div>
     </section>
@@ -510,7 +517,7 @@
   window.refresh=function(){
     return api('orders').then(function(res){
       if(!res.ok){ if(res.error==='code') return logout(); throw new Error('fail') }
-      S.orders=res.orders||[]; S.products=res.products||[]; if(res.cfg) S.cfg=res.cfg;
+      S.orders=res.orders||[]; S.products=res.products||[]; if(res.cfg) S.cfg=res.cfg; S.brands=res.brands||{};
       renderOrders(); renderProducts();
     }).catch(function(){ $('ordersList').innerHTML='<div class="empty">تعذر التحميل. اضغط تحديث.</div>' });
   };
@@ -823,6 +830,46 @@
   };
 
   /* ---------- products ---------- */
+  window.renderBrands=function(){
+    var box=$('brandBox'); if(!box) return;
+    var cats={}, order=[];
+    S.products.forEach(function(p){ var c=(p.cat||'').trim(); if(!c) return; if(!cats[c]){cats[c]=0;order.push(c)} cats[c]++ });
+    var logos=S.brands||{};
+    box.innerHTML=order.map(function(c){
+      var lg=logos[c]||'';
+      return '<button class="brandtile" data-brand="'+esc(c)+'" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px;border:1px solid #e3e9f2;border-radius:12px;background:#fff;font:inherit;cursor:pointer">'+
+        (lg?'<img src="'+esc(lg)+'" alt="" style="max-width:100%;height:42px;object-fit:contain">'
+           :'<span style="display:flex;align-items:center;justify-content:center;width:100%;height:42px;border-radius:9px;background:#f7f9fc;border:1px dashed #d8e0ea;color:#8b96a6;font-size:11px;font-weight:700;text-align:center;padding:0 4px">'+esc(c)+'</span>')+
+        '<span style="font-size:11px;font-weight:700;color:#0b2a55">'+esc(c)+'</span>'+
+        '<span style="font-size:10px;color:#8b96a6">'+cats[c]+' صنف · '+(lg?'تغيير':'رفع شعار')+'</span></button>';
+    }).join('');
+    box.querySelectorAll('[data-brand]').forEach(function(b){
+      b.onclick=function(){ pickBrandLogo(b.getAttribute('data-brand')) };
+    });
+  };
+
+  function pickBrandLogo(brand){
+    var inp=document.createElement('input');
+    inp.type='file'; inp.accept='image/*'; inp.setAttribute('capture','environment');
+    inp.style.display='none'; document.body.appendChild(inp);
+    inp.onchange=function(){
+      var f=inp.files&&inp.files[0];
+      document.body.removeChild(inp);
+      if(!f) return;
+      toast('جاري تجهيز الشعار…');
+      shrinkImage(f).then(function(b64){
+        toast('جاري رفع الشعار…');
+        return api('uploadBrandLogo',{brand:brand,data:b64});
+      }).then(function(r){
+        if(!r||!r.ok) throw new Error((r&&r.error)||'fail');
+        S.brands=S.brands||{}; S.brands[brand]=r.url;
+        renderBrands(); toast('تم حفظ شعار '+brand+' ✓','ok');
+      }).catch(function(e){ toast('تعذر رفع الشعار ('+e.message+')','err') });
+    };
+    inp.click();
+  }
+  window.pickBrandLogo=pickBrandLogo;
+
   window.renderProducts=function(){
     var box=$('prodList'); if(!box) return;
     var q=($('pSearch').value||'').trim().toLowerCase();
@@ -834,6 +881,7 @@
     var exemptN=S.products.filter(function(p){ return vatRate(p)===0 }).length;
     $('prodCount').textContent=S.products.length+' منتج · معفى: '+exemptN;
     var vb=$('vatOnlyBtn'); if(vb) vb.classList.toggle('gold', vatOnly);
+    renderBrands();
     var sel=$('vatCat');
     if(sel){
       var cats={};
@@ -848,11 +896,13 @@
     var card=document.createElement('div'); card.className='card';
     card.innerHTML=list.slice(0,400).map(function(p){
       return '<div class="prod" data-id="'+esc(p.id)+'">'+
-        (p.img?'<img src="'+esc(p.img)+'">':'<div style="width:40px"></div>')+
+        '<button class="thumb" data-img="1" title="صورة المنتج">'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'<img src="logo.png" alt="" style="opacity:.3">')+'</button>'+
         '<div class="nm">'+esc(p.ar||p.en)+'<small>'+esc(p.en||'')+' · '+esc(p.cat||'')+'</small></div>'+
         '<input type="number" step="0.01" value="'+(p.price||0)+'" data-f="price">'+
         '<button class="vatchip'+(vatRate(p)?' on':' off')+'" data-vat="1" title="ضريبة هذا الصنف">'+vatRate(p)+'%</button>'+
-        '<button class="x" data-del="1">×</button></div>';
+        '<button class="x" data-edit="1" title="تعديل الاسم والقسم والعبوة">✎</button>'+
+        '<button class="x" data-act="1" title="إخفاء/إظهار">'+(p.active===false?'⊘':'✓')+'</button>'+
+        '<button class="x" data-del="1" title="حذف">×</button></div>';
     }).join('');
     box.innerHTML=''; box.appendChild(card);
     card.querySelectorAll('.prod').forEach(function(row){
@@ -870,12 +920,102 @@
         api('saveProduct',{product:upd}).then(function(r){ if(!r.ok) throw 0; p.vat=upd.vat; renderProducts(); toast('الضريبة: '+upd.vat+'%','ok') })
           .catch(function(){ toast('تعذر حفظ الضريبة','err') });
       };
+      var th=row.querySelector('[data-img]');
+      if(th) th.onclick=function(){ pickPhoto(p.id) };
+      var eb=row.querySelector('[data-edit]');
+      if(eb) eb.onclick=function(){ editProduct(p.id) };
+      var ab=row.querySelector('[data-act]');
+      if(ab) ab.onclick=function(){
+        var upd=JSON.parse(JSON.stringify(p)); upd.active = (p.active===false);
+        api('saveProduct',{product:upd}).then(function(r){ if(!r.ok) throw 0; p.active=upd.active; renderProducts(); toast(upd.active?'المنتج ظاهر':'المنتج مخفي','ok') })
+          .catch(function(){ toast('تعذر التغيير','err') });
+      };
       row.querySelector('[data-del]').onclick=function(){
         if(!confirm('حذف "'+(p.ar||p.en)+'" من الكتالوج؟')) return;
         api('deleteProduct',{id:p.id}).then(function(r){ if(!r.ok) throw 0; toast('تم حذف المنتج','ok'); refresh() }).catch(function(){ toast('تعذر الحذف','err') });
       };
     });
   };
+
+  /* ---------- product photo (phone) ---------- */
+  function shrinkImage(file){
+    return new Promise(function(resolve,reject){
+      var url=URL.createObjectURL(file), im=new Image();
+      im.onload=function(){
+        var max=600, w=im.naturalWidth||im.width, h=im.naturalHeight||im.height;
+        var k=Math.min(1, max/Math.max(w,h)); w=Math.max(1,Math.round(w*k)); h=Math.max(1,Math.round(h*k));
+        var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+        var cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,w,h); cx.drawImage(im,0,0,w,h);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function(blob){
+          if(!blob){ reject(new Error('toBlob')); return }
+          var fr=new FileReader();
+          fr.onload=function(){ resolve(String(fr.result).replace(/^data:[^,]*,/,'')) };
+          fr.onerror=function(){ reject(new Error('read')) };
+          fr.readAsDataURL(blob);
+        },'image/webp',0.8);
+      };
+      im.onerror=function(){ URL.revokeObjectURL(url); reject(new Error('img')) };
+      im.src=url;
+    });
+  }
+
+  function pickPhoto(id){
+    var inp=document.createElement('input');
+    inp.type='file'; inp.accept='image/*'; inp.setAttribute('capture','environment');
+    inp.style.display='none'; document.body.appendChild(inp);
+    inp.onchange=function(){
+      var f=inp.files&&inp.files[0];
+      document.body.removeChild(inp);
+      if(!f) return;
+      toast('جاري تجهيز الصورة…');
+      shrinkImage(f).then(function(b64){
+        toast('جاري رفع الصورة…');
+        return api('uploadImage',{id:id,data:b64});
+      }).then(function(r){
+        if(!r||!r.ok) throw new Error((r&&r.error)||'fail');
+        var p=S.products.filter(function(x){return x.id===id})[0];
+        if(p) p.img=r.url;
+        renderProducts();
+        toast('تم حفظ الصورة ✓','ok');
+      }).catch(function(e){ toast('تعذر رفع الصورة ('+e.message+')','err') });
+    };
+    inp.click();
+  }
+
+  function editProduct(id){
+    var p=S.products.filter(function(x){return x.id===id})[0]; if(!p) return;
+    var back=document.createElement('div');
+    back.style.cssText='position:fixed;inset:0;background:rgba(11,42,85,.45);z-index:9999;display:flex;align-items:flex-end';
+    var lab='display:block;font-size:12px;color:#5a6a80;margin-top:8px';
+    var ip='width:100%;padding:11px;border:1px solid #d8e0ea;border-radius:10px;margin-top:4px;font:inherit;box-sizing:border-box';
+    back.innerHTML='<div style="background:#fff;width:100%;border-radius:16px 16px 0 0;padding:16px;box-sizing:border-box;font-family:inherit;max-height:85vh;overflow:auto">'+
+      '<div style="font-weight:700;color:#0b2a55;margin-bottom:6px">تعديل المنتج '+esc(p.id)+'</div>'+
+      '<label style="'+lab+'">الاسم بالعربية</label><input id="edAr" style="'+ip+'" value="'+esc(p.ar||'')+'">'+
+      '<label style="'+lab+'">الاسم بالإنجليزية</label><input id="edEn" style="'+ip+'" value="'+esc(p.en||'')+'">'+
+      '<label style="'+lab+'">القسم</label><input id="edCat" style="'+ip+'" value="'+esc(p.cat||'')+'">'+
+      '<label style="'+lab+'">العبوة</label><input id="edPack" style="'+ip+'" value="'+esc(p.pack||'')+'">'+
+      '<div style="display:flex;gap:8px;margin-top:14px">'+
+        '<button id="edSave" style="flex:1;padding:13px;border:0;border-radius:12px;background:#14407a;color:#fff;font:inherit;font-weight:700">حفظ</button>'+
+        '<button id="edCancel" style="padding:13px 18px;border:0;border-radius:12px;background:#eef2f8;font:inherit">إلغاء</button>'+
+      '</div></div>';
+    document.body.appendChild(back);
+    back.querySelector('#edCancel').onclick=function(){ back.remove() };
+    back.querySelector('#edSave').onclick=function(){
+      var upd=JSON.parse(JSON.stringify(p));
+      upd.ar=back.querySelector('#edAr').value.trim();
+      upd.en=back.querySelector('#edEn').value.trim();
+      upd.cat=back.querySelector('#edCat').value.trim();
+      upd.pack=back.querySelector('#edPack').value.trim();
+      if(!upd.ar&&!upd.en){ toast('الاسم مطلوب','err'); return }
+      api('saveProduct',{product:upd}).then(function(r){
+        if(!r.ok) throw 0;
+        p.ar=upd.ar; p.en=upd.en; p.cat=upd.cat; p.pack=upd.pack;
+        back.remove(); renderProducts(); toast('تم حفظ التعديلات','ok');
+      }).catch(function(){ toast('تعذر الحفظ','err') });
+    };
+  }
+  window.pickPhoto=pickPhoto; window.editProduct=editProduct;
 
   var vatOnly=false;
   window.toggleVatOnly=function(){ vatOnly=!vatOnly; renderProducts(); };
