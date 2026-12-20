@@ -290,6 +290,7 @@
     background:#0b2a55;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;
     box-shadow:0 10px 30px rgba(0,0,0,.28);transition:.25s;z-index:200}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .pnote{margin-top:12px;font-size:11px;line-height:1.7;color:#8b8577;text-align:center;border-top:1px dashed var(--line);padding-top:10px}
 </style>
 </head>
 <body>
@@ -352,7 +353,7 @@
 </script>
 <script>
 (function(){
-  var S = {products:[], cfg:{currency:'ر.س', company:'بيت المستلزمات الطبية'}, pages:[], idx:0, cart:{}, busy:false};
+  var S = {products:[], cfg:{currency:'ر.س', company:'بيت المستلزمات الطبية'}, pages:[], idx:0, cart:{}, busy:false, upd:''};
 
   function $(id){return document.getElementById(id)}
   function imgOf(p){ return (p && p.img) ? p.img : ((window.IMGS && window.IMGS[p.id]) || ''); }
@@ -369,6 +370,13 @@
   }
   window.fillImages=fillImages;
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function dateShort(iso){
+    try{
+      var d=new Date(iso); if(isNaN(d)) return '';
+      var p=function(x){return (x<10?'0':'')+x};
+      return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();
+    }catch(e){ return '' }
+  }
   function money(n){
     return (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(S.cfg.currency||'ر.س');
   }
@@ -496,6 +504,7 @@
         '<button class="start-btn" onclick="go(1)">ابدأ تصفح الكتالوج ←</button>'+
         '<div><button class="share-btn" type="button" onclick="shareCatalog()">↗ شارك الكتالوج</button></div>'+
         '<div class="hint">اختر المنتجات والكميات، ثم أرسل طلبك</div>'+
+        (S.upd?('<div class="upd">آخر تحديث للأسعار: '+dateShort(S.upd)+'</div>'):'')+
       '</div></div>';
   }
 
@@ -623,7 +632,8 @@
         '<label for="cNotes">ملاحظات (اختياري)</label><textarea id="cNotes" placeholder="عنوان التوصيل أو أي تفاصيل"></textarea>'+
         '<div id="cartErr" class="err hidden"></div>'+
         '<button class="btn gold block" style="margin-top:14px" id="sendBtn" onclick="sendOrder()">إرسال الطلب</button>'+
-        '<div style="text-align:center;font-size:11.5px;color:#8b8577;margin-top:10px">سنراجع الطلب ونؤكده معك</div>';
+        '<div class="pnote">الأسعار بالريال السعودي، والعرض ساري 15 يوماً من تاريخه.</div>'+
+        '<div style="text-align:center;font-size:11.5px;color:#8b8577;margin-top:6px">سنراجع الطلب ونؤكده معك</div>';
     }
     $('cartPanel').innerHTML=html; fillImages();
   }
@@ -644,9 +654,13 @@
     api('order',{customer:name,phone:phone,notes:notes,items:items}).then(function(res){
       if(!res.ok) throw new Error(res.error||'fail');
       S.cart={}; saveCart(); updateCartUI(); paintCards();
+      var olink = res.tok ? (location.origin+location.pathname.replace(/[^/]*$/,'')+'order.html?t='+encodeURIComponent(res.tok)) : '';
       $('cartPanel').innerHTML='<div class="done"><div class="tick">✓</div><h3>تم إرسال طلبك</h3>'+
         '<p>وصلنا طلبك وسنتواصل معك لتأكيده</p><div class="num">رقم الطلب: '+esc(res.id)+'</div>'+
-        '<button class="btn block" style="margin-top:18px" onclick="closeCart()">تمام</button></div>';
+        (olink?('<div class="olink"><a class="btn block" style="margin-top:14px;text-decoration:none" href="'+esc(olink)+'">عرض صفحة الطلب</a>'+
+          '<button class="btn ghost block" style="margin-top:8px" type="button" onclick="copyText(\''+esc(olink)+'\',\'تم نسخ رابط طلبك\')">نسخ رابط الطلب</button>'+
+          '<div class="pnote" style="border:0;margin-top:10px">احفظ هذا الرابط لمتابعة طلبك في أي وقت.</div>'):'')+
+        '<button class="btn block" style="margin-top:14px" onclick="closeCart()">تمام</button></div>';
     }).catch(function(e){
       bad('تعذر إرسال الطلب. تأكد من الاتصال وحاول مرة أخرى.');
     }).then(function(){
@@ -723,14 +737,18 @@
     stage.innerHTML='<div class="page" data-state="in" style="display:grid;place-items:center;color:#8b8577;font-size:14px">جاري تحميل الكتالوج…</div>';
     api('catalog').then(function(res){
       if(!res.ok||!res.products||!res.products.length) throw new Error('empty');
-      S.products=res.products; if(res.cfg) S.cfg=res.cfg;
+      S.products=res.products; if(res.cfg) S.cfg=res.cfg; if(res.upd) S.upd=res.upd;
       indexProducts(S.products);
       start();
     }).catch(function(){
       fetch('products.json').then(function(r){return r.json()}).then(function(list){
         S.products=list; indexProducts(S.products); start();
       }).catch(function(){
-        stage.innerHTML='<div class="page" data-state="in" style="display:grid;place-items:center;color:#8b8577;font-size:14px;text-align:center;padding:20px">تعذر تحميل الكتالوج.<br>تأكد من الاتصال وحاول مرة أخرى.</div>';
+        stage.innerHTML='<div class="page" data-state="in" style="display:grid;place-items:center;color:#5a6b67;font-size:14px;text-align:center;padding:24px">'+
+          '<div><div style="font-size:34px;margin-bottom:10px">⚠</div>'+
+          '<b style="display:block;font-size:16px;color:var(--ink);margin-bottom:6px">تعذر تحميل الكتالوج</b>'+
+          'تأكد من اتصالك بالإنترنت ثم أعد المحاولة.'+
+          '<div><button class="start-btn" style="margin-top:16px" onclick="retryBoot()">إعادة المحاولة</button></div></div></div>';
       });
     });
   }
@@ -761,6 +779,7 @@
     },{passive:true});
   }
 
+  window.retryBoot=function(){ boot(); };
   boot();
   if('serviceWorker' in navigator){
     window.addEventListener('load',function(){

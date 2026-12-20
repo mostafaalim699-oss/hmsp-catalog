@@ -37,6 +37,13 @@
   .badge{font-size:11px;padding:3px 9px;border-radius:20px;background:#eef3f2;color:#3f5350;font-weight:700}
   .badge.new{background:#e6f4f8;color:#0b5f75}.badge.work{background:#fdf2e0;color:#a05a06}
   .badge.done{background:#e7f7ef;color:#0d7a52}.badge.cancel{background:#fbe9e6;color:#a5321f}
+  .badge.sent{background:#e8eefc;color:#1c3f8f}
+  .status-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+  .status-strip .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center}
+  .status-strip .stat b{display:block;font-size:18px;color:var(--teal);font-variant-numeric:tabular-nums}
+  .status-strip .stat span{display:block;font-size:10.5px;color:var(--mut);margin-top:2px;line-height:1.3}
+  .status-strip .stat.zero b{color:#b9c3cd}
+  @media(max-width:420px){.status-strip .stat b{font-size:16px}.status-strip .stat span{font-size:9.5px}}
   .empty{text-align:center;color:var(--mut);padding:30px 10px;font-size:13.5px}
   label{display:block;font-size:12.5px;font-weight:700;color:#3d5c5e;margin:10px 2px 5px}
   input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
@@ -139,6 +146,7 @@
         <span class="sp"></span>
         <span id="ordCount" class="ord-when"></span>
       </div>
+      <div class="status-strip" id="statusStrip"></div>
       <div id="ordersList"><div class="empty">جاري التحميل…</div></div>
     </section>
 
@@ -439,7 +447,7 @@
 <script>
 (function(){
   var S={code:'',orders:[],products:[],cfg:{currency:'ر.س',company:'بيت المستلزمات الطبية'},edit:null};
-  var STATUSES=['جديد','قيد التنفيذ','تم التسليم','ملغي'];
+  var STATUSES=['جديد','تحت التسعير','مرسل للعميل','مكتمل'];
   function $(id){return document.getElementById(id)}
   var toastTimer=null;
   function toast(msg,kind){
@@ -491,10 +499,27 @@
     }).catch(function(){ $('ordersList').innerHTML='<div class="empty">تعذر التحميل. اضغط تحديث.</div>' });
   };
 
-  function sClass(s){ return s==='جديد'?'new':s==='قيد التنفيذ'?'work':s==='تم التسليم'?'done':s==='ملغي'?'cancel':'' }
+  function sClass(s){
+    if(s==='جديد') return 'new';
+    if(s==='تحت التسعير') return 'work';
+    if(s==='مرسل للعميل') return 'sent';
+    if(s==='مكتمل'||s==='تم التسليم') return 'done';
+    if(s==='ملغي') return 'cancel';
+    return '';
+  }
   function renderOrders(){
     var box=$('ordersList'); box.innerHTML='';
     $('ordCount').textContent=S.orders.length+' طلب';
+    var counts={};
+    STATUSES.forEach(function(st){ counts[st]=0 });
+    S.orders.forEach(function(o){ if(counts[o.status]===undefined) counts[o.status]=0; counts[o.status]++ });
+    var strip=$('statusStrip');
+    if(strip){
+      strip.innerHTML=STATUSES.map(function(st){
+        var n=counts[st]||0;
+        return '<div class="stat'+(n?'':' zero')+'"><b>'+n+'</b><span>'+esc(st)+'</span></div>';
+      }).join('');
+    }
     if(!S.orders.length){ box.innerHTML='<div class="empty">لا توجد طلبات بعد.<br>أرسل رابط الكتالوج للعملاء وستظهر طلباتهم هنا.</div>'; return }
     S.orders.forEach(function(o){
       var c=document.createElement('div'); c.className='card';
