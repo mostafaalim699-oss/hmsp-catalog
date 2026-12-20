@@ -271,12 +271,34 @@
     try{localStorage.removeItem('hmsp_code')}catch(e){}
     S.code=''; $('app').classList.add('hidden'); $('gate').classList.remove('hidden'); $('code').value='';
   };
+  /* ---------- history: back closes a sheet or a tab before it leaves the admin ---------- */
+  var ahSilent=false;
+  function ahTab(){ return ($('productsView')&&!$('productsView').classList.contains('hidden'))?'products':'orders'; }
+  function ahPush(){
+    if(ahSilent) return;
+    try{ history.pushState({hmspAdmin:1,tab:ahTab()},''); }catch(e){}
+  }
+  function ahPop(){
+    if(ahSilent) return;
+    try{ if(history.state&&history.state.hmspAdmin) history.back(); }catch(e){}
+  }
+  window.addEventListener('popstate', function(e){
+    var st=e.state;
+    if(!st||!st.hmspAdmin) return;
+    ahSilent=true;
+    var ed=document.querySelector('[data-hmsp="edit"]'); if(ed) ed.remove();
+    if($('orderModal')&&$('orderModal').classList.contains('open')) window.closeOrder();
+    if(st.tab) window.showTab(st.tab);
+    ahSilent=false;
+  });
+
   window.showTab=function(t){
     $('ordersView').classList.toggle('hidden',t!=='orders');
     $('productsView').classList.toggle('hidden',t!=='products');
     $('tabOrders').classList.toggle('on',t==='orders');
     $('tabProducts').classList.toggle('on',t==='products');
     if(t==='products') renderProducts();
+    ahPush();
   };
   window.refresh=function(){
     return api('orders').then(function(res){
@@ -425,9 +447,9 @@
   window.openOrder=function(id){
     var o=findOrder(id); if(!o) return;
     S.edit=JSON.parse(JSON.stringify(o));
-    renderOrder(); $('orderModal').classList.add('open');
+    renderOrder(); $('orderModal').classList.add('open'); ahPush();
   };
-  window.closeOrder=function(){ $('orderModal').classList.remove('open'); S.edit=null };
+  window.closeOrder=function(){ $('orderModal').classList.remove('open'); S.edit=null; ahPop() };
 
   function renderOrder(){
     var o=S.edit;
@@ -852,8 +874,9 @@
         '<button id="edSave" style="flex:1;padding:13px;border:0;border-radius:12px;background:#14407a;color:#fff;font:inherit;font-weight:700">حفظ</button>'+
         '<button id="edCancel" style="padding:13px 18px;border:0;border-radius:12px;background:#eef2f8;font:inherit">إلغاء</button>'+
       '</div></div>';
-    document.body.appendChild(back);
-    back.querySelector('#edCancel').onclick=function(){ back.remove() };
+    back.setAttribute('data-hmsp','edit');
+    document.body.appendChild(back); ahPush();
+    back.querySelector('#edCancel').onclick=function(){ back.remove(); ahPop() };
     back.querySelector('#edSave').onclick=function(){
       var upd=JSON.parse(JSON.stringify(p));
       upd.ar=back.querySelector('#edAr').value.trim();
@@ -867,7 +890,7 @@
       api('saveProduct',{product:upd}).then(function(r){
         if(!r.ok) throw 0;
         p.ar=upd.ar; p.en=upd.en; p.cat=upd.cat; p.pack=upd.pack; p.bc2=upd.bc2; p.barcode=upd.barcode; p.price=upd.price;
-        back.remove(); renderProducts(); toast('تم حفظ التعديلات','ok');
+        back.remove(); renderProducts(); toast('تم حفظ التعديلات','ok'); ahPop();
       }).catch(function(){ toast('تعذر الحفظ','err') });
     };
   }
