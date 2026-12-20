@@ -329,6 +329,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button class="icon-btn" id="adminBtn" style="display:none" onclick="openAdmin()" aria-label="إدارة">⚙</button>
       <button class="icon-btn" onclick="openSearch()" aria-label="بحث">🔍</button>
     </div>
   </div>
@@ -361,6 +362,20 @@
 
 <div class="sheet psheet" id="prodSheet" onclick="if(event.target===this)closeProduct()">
   <div class="panel prod" id="prodPanel"></div>
+</div>
+
+<div class="sheet" id="codeSheet" onclick="if(event.target===this)closeCodeSheet()">
+  <div class="panel" style="padding:18px">
+    <div style="font-weight:800;font-size:15px;color:var(--teal);margin-bottom:4px">دخول الإدارة</div>
+    <div style="font-size:12px;color:#8b8577;margin-bottom:12px">أدخل رمز الدخول مرة واحدة، وسيفضل مفتوحًا على هذا الجهاز.</div>
+    <input id="codeInput" type="tel" inputmode="numeric" maxlength="8" placeholder="رمز الدخول"
+      style="width:100%;padding:13px;border:1px solid #d8e0da;border-radius:12px;font:inherit;font-size:17px;text-align:center;letter-spacing:4px">
+    <div id="codeErr" style="color:#c0392b;font-size:12px;margin-top:8px;min-height:16px"></div>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <button class="start-btn" style="margin:0;flex:1" onclick="submitCode()">دخول</button>
+      <button class="share-btn" style="margin:0" onclick="closeCodeSheet()">إلغاء</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -709,6 +724,43 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     var fab=$('idxFab'), cur=S.pages[S.idx];
     if(fab) fab.classList.toggle('show', !!cur && (cur.type==='cat'||cur.type==='end'));
   }
+
+  /* ---------- in-app admin entry (long-press the logo) ---------- */
+  function isAdminDevice(){ try{ return localStorage.getItem('hmsp_admin')==='1' }catch(e){ return false } }
+  function showAdminBtn(){ var b=$('adminBtn'); if(b) b.style.display=isAdminDevice()?'':'none' }
+  window.openAdmin=function(){ location.href='admin.html' };
+  window.closeCodeSheet=function(){ var s=$('codeSheet'); if(s) s.classList.remove('open'); document.body.style.overflow='' };
+  window.submitCode=function(){
+    var v=($('codeInput').value||'').replace(/\D/g,'');
+    var err=$('codeErr');
+    if(!v){ err.textContent='أدخل الرمز'; return }
+    err.textContent='';
+    api('ping',{code:v}).then(function(r){
+      if(!r||!r.ok) throw new Error('bad');
+      try{ localStorage.setItem('hmsp_code',v); localStorage.setItem('hmsp_admin','1') }catch(e){}
+      showAdminBtn(); closeCodeSheet(); toast('تم تفعيل الإدارة على هذا الجهاز');
+      setTimeout(function(){ location.href='admin.html' }, 600);
+    }).catch(function(){ err.textContent='الرمز غير صحيح' });
+  };
+  function openCodeSheet(){
+    var s=$('codeSheet'); if(!s) return;
+    $('codeInput').value=''; $('codeErr').textContent='';
+    s.classList.add('open'); document.body.style.overflow='hidden';
+    setTimeout(function(){ try{ $('codeInput').focus() }catch(e){} }, 250);
+  }
+  function bindLongPress(){
+    var el=document.querySelector('.brand'); if(!el) return;
+    var t=null;
+    function start(e){ clearTimeout(t); t=setTimeout(function(){ openCodeSheet() }, 700) }
+    function cancel(){ clearTimeout(t) }
+    el.addEventListener('pointerdown',start);
+    el.addEventListener('pointerup',cancel);
+    el.addEventListener('pointercancel',cancel);
+    el.addEventListener('pointerleave',cancel);
+    el.addEventListener('contextmenu',function(e){ e.preventDefault() });
+  }
+  bindLongPress();
+  showAdminBtn();
 
   function toIndex(){
     var i=S.pages.findIndex(function(x){return x.type==='index'});
