@@ -683,15 +683,23 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     window.__openProdId=null;
     histPop();
   };
-  window.zoomImage=function(id){
+  window.zoomImage=function(id,silent){
     var p=S.products.filter(function(x){return x.id===id})[0];
     var src=p?imgOf(p):'';
     if(!src) return;
+    var old=document.querySelector('.zoomlayer'); if(old) old.remove();
     var d=document.createElement('div');
     d.className='zoomlayer';
     d.innerHTML='<img src="'+esc(src)+'" alt="">';
-    d.onclick=function(){ d.remove(); };
+    d.onclick=function(){ window.closeZoom(); };
     document.body.appendChild(d);
+    window.__zoomId=id;
+    if(!silent) histPush();
+  };
+  window.closeZoom=function(){
+    var d=document.querySelector('.zoomlayer'); if(!d) return;
+    d.remove(); window.__zoomId=null;
+    histPop();
   };
   window.addFromSheet=function(id){
     var inp=document.querySelector('#prodPanel .qty input');
@@ -837,6 +845,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   /* ---------- history: the phone's back button walks the app, it does not leave it ---------- */
   var histSilent=false;
   function histOverlay(){
+    if(document.querySelector('.zoomlayer')) return 'zoom';
     if($('prodSheet')&&$('prodSheet').classList.contains('open')) return 'prod';
     if($('searchWrap')&&$('searchWrap').classList.contains('open')) return 'search';
     if($('cartSheet')&&$('cartSheet').classList.contains('open')) return 'cart';
@@ -851,6 +860,8 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     try{ if(history.state&&history.state.ov) history.back(); }catch(e){}
   }
   function histCloseAll(){
+    var z=document.querySelector('.zoomlayer'); if(z) z.remove();
+    window.__zoomId=null;
     if($('prodSheet')) $('prodSheet').classList.remove('open');
     if($('searchWrap')) $('searchWrap').classList.remove('open');
     if($('cartSheet')) $('cartSheet').classList.remove('open');
@@ -867,6 +878,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     if(st.ov==='prod'&&st.pid) window.openProduct(st.pid,true);
     else if(st.ov==='search') window.openSearch(true);
     else if(st.ov==='cart') window.openCart(true);
+    else if(st.ov==='zoom'&&st.pid) window.zoomImage(st.pid,true);
     histSilent=false;
   });
 
