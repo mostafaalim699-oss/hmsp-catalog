@@ -532,7 +532,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   function renderPage(i){
     var p=S.pages[i];
     var el=document.createElement('div');
-    el.className='page'; el.dataset.state='in'; el.dataset.i=i;
+    el.className='page'; el.dataset.state='in'; el.dataset.i=i; el.dataset.pkey=pkey(i);
     if(p.type==='cover') el.innerHTML=coverHtml();
     else if(p.type==='index') el.innerHTML=indexHtml(p);
     else if(p.type==='cat') el.innerHTML=catHtml(p);
@@ -653,6 +653,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
 
   /* ---------- product detail sheet ---------- */
   window.openProduct=function(id,silent){
+    savePageScroll();
     var p=S.products.filter(function(x){return x.id===id})[0];
     if(!p) return;
     if($('searchWrap').classList.contains('open')){ $('searchWrap').classList.remove('open'); }
@@ -830,12 +831,16 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
      Used by every tap on a tile or a button; the arrows keep the flip. */
   function goTo(i){
     if(i<0||i>=S.pages.length||i===S.idx) return;
+    savePageScroll();
     var stage=$('stage');
     var olds=stage.querySelectorAll('.page');
     for(var k=0;k<olds.length;k++) olds[k].remove();
     var el=renderPage(i);
     el.dataset.state='in';
     stage.appendChild(el);
+    var nb=el.querySelector('.page-body');
+    if(nb) nb.addEventListener('scroll',function(){ clearTimeout(nb.__st); nb.__st=setTimeout(savePageScroll,120) },{passive:true});
+    restorePageScroll(el);
     S.idx=i; paintNav(); fillImages();
     document.body.classList.toggle('on-cover', !!(S.pages[S.idx] && S.pages[S.idx].type==='cover'));
     histMarkPage();
@@ -850,6 +855,35 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
     if($('searchWrap')&&$('searchWrap').classList.contains('open')) return 'search';
     if($('cartSheet')&&$('cartSheet').classList.contains('open')) return 'cart';
     return '';
+  }
+  /* ---------- remember where he was on each page ---------- */
+  function pkey(i){
+    var p=S.pages[i]||{};
+    if(p.type==='cat') return 'cat:'+p.cat;
+    return p.type||('i'+i);
+  }
+  function scrollMap(){
+    try{ var m=JSON.parse(sessionStorage.getItem('hmsp_scroll')||'{}'); return (m&&typeof m==='object')?m:{} }catch(e){ return {} }
+  }
+  function savePageScroll(){
+    try{
+      var pg=document.querySelector('#stage .page[data-state="in"]');
+      if(!pg) return;
+      var body=pg.querySelector('.page-body'); if(!body) return;
+      var k=pg.dataset.pkey||('i'+pg.dataset.i);
+      var m=scrollMap(); m[k]=body.scrollTop|0;
+      sessionStorage.setItem('hmsp_scroll',JSON.stringify(m));
+    }catch(e){}
+  }
+  function restorePageScroll(el){
+    try{
+      var body=el.querySelector('.page-body'); if(!body) return;
+      var y=scrollMap()[el.dataset.pkey]||0;
+      if(!y) return;
+      var apply=function(){ var max=body.scrollHeight-body.clientHeight; body.scrollTop=(y>max?(max>0?max:0):y) };
+      requestAnimationFrame(apply); setTimeout(apply,80); setTimeout(apply,300);
+      clearTimeout(body.__st); body.__st=setTimeout(savePageScroll,700);
+    }catch(e){}
   }
   function histMarkPage(){
     if(histSilent) return;
