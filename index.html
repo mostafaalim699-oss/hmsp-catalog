@@ -558,7 +558,7 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
       '</div>'+
       '<div class="cover-mid">'+coverCollage()+'</div>'+
       '<div class="cover-bottom">'+
-        '<button class="start-btn" onclick="go(1)">ابدأ تصفح الكتالوج ←</button>'+
+        '<button class="start-btn" onclick="jump(1)">ابدأ تصفح الكتالوج ←</button>'+
         '<div><button class="share-btn" type="button" onclick="shareCatalog()">↗ شارك الكتالوج</button></div>'+
         '<div class="hint">اختر المنتجات والكميات، ثم أرسل طلبك</div>'+
         (S.upd?('<div class="upd">آخر تحديث للأسعار: '+dateShort(S.upd)+'</div>'):'')+
@@ -764,17 +764,8 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
 
   function toIndex(){
     var i=S.pages.findIndex(function(x){return x.type==='index'});
-    if(i<0||S.idx===i) return;
-    var stage=$('stage');
-    var cur=stage.querySelector('.page[data-state="in"]');
-    if(cur) cur.remove();
-    var olds=stage.querySelectorAll('.page');
-    for(var k=0;k<olds.length;k++) olds[k].remove();
-    var el=renderPage(i);
-    el.dataset.state='in';
-    stage.appendChild(el);
-    S.idx=i; paintNav(); fillImages();
-    document.body.classList.toggle('on-cover', false);
+    if(i<0) return;
+    goTo(i);
   }
   window.toIndex=toIndex;
 
@@ -796,7 +787,20 @@ window.API_URL=window.API_URL||"https://script.google.com/macros/s/AKfycbxW_QObb
   window.setQty=function(id,v){ var n=parseInt(v,10); if(isNaN(n)||n<0) n=0; setQty(id,n) };
   window.stepQty=function(id,d){ setQty(id,(S.cart[id]||0)+d) };
   window.go=go;
-  window.jump=function(i){ if(i<0) return; var d=i-S.idx; var step=d>0?1:-1; (function walk(){ if(S.idx===i) return; go(step); setTimeout(walk, 90) })(); };
+  /* direct jump: renders the target page in place, no page-flip.
+     Used by every tap on a tile or a button; the arrows keep the flip. */
+  function goTo(i){
+    if(i<0||i>=S.pages.length||i===S.idx) return;
+    var stage=$('stage');
+    var olds=stage.querySelectorAll('.page');
+    for(var k=0;k<olds.length;k++) olds[k].remove();
+    var el=renderPage(i);
+    el.dataset.state='in';
+    stage.appendChild(el);
+    S.idx=i; paintNav(); fillImages();
+    document.body.classList.toggle('on-cover', !!(S.pages[S.idx] && S.pages[S.idx].type==='cover'));
+  }
+  window.jump=goTo;
 
   /* ---------- cart sheet ---------- */
   window.openCart=function(){
